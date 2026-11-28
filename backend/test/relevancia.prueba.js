@@ -158,3 +158,23 @@ test('raíces numéricas largas y límites de frase exacta', () => {
   const estrictos = filtrarPorModo(largos, { q: '123456789', modo: 'todas', aflojar: false }).lista;
   if (estrictos.length !== 1 || estrictos[0] !== largos[0]) throw new Error('identificador largo mal filtrado');
 });
+
+test('el filtro numérico respeta límites de token FTS5 también en identificadores alfanuméricos', () => {
+  const casos = [
+    reg('Caso A', 'artículo 13'),
+    reg('Caso B', 'artículo A13B'),
+    reg('Caso C', 'artículo 13A'),
+    reg('Caso D', 'artículo A13'),
+    reg('Caso E', 'artículo 130'),
+    reg('Caso F', 'artículo 2013'),
+  ];
+  const esperado = [casos[0]];
+  for (const modo of ['todas', 'alguna']) {
+    const r = filtrarPorModo(casos, { q: '13', modo, aflojar: false });
+    if (r.lista.length !== 1 || r.lista[0] !== esperado[0]) throw new Error('falso positivo alfanumérico en ' + modo);
+  }
+  const excluidos = filtrarPorModo(casos, { q: 'artículo', excluir: '13', modo: 'todas', aflojar: false });
+  if (excluidos.lista.includes(casos[0]) || !excluidos.lista.includes(casos[1]) || !excluidos.lista.includes(casos[2])) throw new Error('exclusión numérica alfanumérica incorrecta');
+  const flexible = filtrarPorModo([casos[1], casos[0]], { q: '13 inexistente', modo: 'todas', aflojar: true });
+  if (!flexible.aflojado || flexible.lista.length !== 1 || flexible.lista[0] !== casos[0]) throw new Error('relajación numérica parcial');
+});

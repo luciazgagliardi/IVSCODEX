@@ -124,13 +124,13 @@ function pajarDe(registro) {
  * flexión del castellano ("recobr" encuentra "recobrar" y "recobro").
  *
  * Los NÚMEROS no: tienen que aparecer enteros. Buscando el artículo 13, un
- * "2013" o un "130" no son coincidencias — y con subcadena lo serían, en un
+ * "2013", "130" o "A13B" no son coincidencias — y con subcadena lo serían, en un
  * texto judicial lleno de años, montos y números de expediente. Con dos
  * cifras eso es casi todos los fallos.
  */
 function apareceRaiz(pajar, raiz) {
   if (!/^\d+$/.test(raiz)) return pajar.includes(raiz);
-  return new RegExp(`(?<![0-9])${raiz}(?![0-9])`).test(pajar);
+  return new RegExp(`(?<![a-z0-9])${raiz}(?![a-z0-9])`).test(pajar);
 }
 
 /** Cuantas de las raices aparecen en el resultado. */
