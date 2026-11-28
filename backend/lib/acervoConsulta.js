@@ -43,12 +43,18 @@ export function ftsConMagistrados(db) {
 /* La consulta de FTS5: cada palabra por su raíz («indemniz*»), en el modo pedido. */
 const VACIAS = new Set('de del la las el los un una unos unas y e o u en al a ante con sin por para que se su sus lo le les es son como mas sobre entre desde hasta segun contra ni no'.split(' '));
 const plano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-function terminos(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter((w) => w.length >= 2 && !VACIAS.has(w)); }
+// Mantener paridad con palabrasUtiles del respaldo JSON: las abreviaturas
+// alfabéticas de dos caracteres no son raíces útiles; los artículos numéricos
+// de una o dos cifras sí lo son. Frase exacta conserva todos los tokens.
+function terminos(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter((w) => (/^\d+$/.test(w) || w.length >= 3) && !VACIAS.has(w)); }
 // En frase exacta no se pueden quitar conectores: «contaminación del suelo»
 // no equivale a la secuencia «contaminación suelo». FTS5 debe recibir todos
 // los tokens, en orden, para que la frase consultada exista literalmente.
 function terminosDeFrase(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter(Boolean); }
-const raiz = (w) => (w.length > 7 ? w.slice(0, Math.max(5, w.length - 2)) : w);
+// Igual longitud de raíz que relevancia.js (seis caracteres como máximo).
+// FTS5 busca prefijos de tokens, no subcadenas: conserva esa protección
+// y tolera flexiones como restitución/restituir, calcula/cálculo.
+const raiz = (w) => w.slice(0, 6);
 /*
  * Nombres de magistrados. Buscar «aida kemelmajer» tiene que traer los fallos
  * que firmó, aunque la ficha diga sólo «Kemelmajer Romano Bohm»: si cada
@@ -75,7 +81,7 @@ export function consultaFts(q, modo = 'todas', excluir = '', apellidosConocidos 
   if (!ts.length) return null;
   let expr;
   if (modo === 'exacta') expr = `"${ts.join(' ')}"`;
-  else expr = ts.map((w) => `"${raiz(w)}"*`).join(modo === 'alguna' ? ' OR ' : ' AND ');
+  else expr = ts.map((w) => /^\d+$/.test(w) ? `"${w}"` : `"${raiz(w)}"*`).join(modo === 'alguna' ? ' OR ' : ' AND ');
   // La expansión por apellido es útil en búsquedas normales, pero rompería
   // el contrato de frase exacta al añadir coincidencias que sólo están en
   // el campo «magistrados».
@@ -85,7 +91,7 @@ export function consultaFts(q, modo = 'todas', excluir = '', apellidosConocidos 
       expr = `(${expr}) OR (magistrados : (${deApellido.map((w) => `"${w}"`).join(' OR ')}))`;
   }
   const fuera = terminos(excluir);
-  if (fuera.length) expr = `(${expr}) NOT (${fuera.map((w) => `"${raiz(w)}"*`).join(' OR ')})`;
+  if (fuera.length) expr = `(${expr}) NOT (${fuera.map((w) => /^\d+$/.test(w) ? `"${w}"` : `"${raiz(w)}"*`).join(' OR ')})`;
   return expr;
 }
 

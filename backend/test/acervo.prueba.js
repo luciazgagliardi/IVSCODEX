@@ -39,6 +39,9 @@ const registros = [
   { id: 'saij_6', fuente: 'saij', caratula: 'Rodríguez c/ Aseguradora s/ daños', tribunal: 'Cámara Civil', fecha: '04/07/2018', sumario: 'El daño moral debe indemnizarse atendiendo a la reparación integral.', tipo: 'sumario' },
   { id: 'saij_7', fuente: 'saij', caratula: 'Asociación Verde c/ Industria Sur s/ amparo ambiental', tribunal: 'Cámara Contencioso Administrativa', fecha: '14/06/2024', sumario: 'Se acreditó la contaminación del suelo por filtraciones de sustancias industriales.', tipo: 'fallo' },
   { id: 'saij_8', fuente: 'saij', caratula: 'Vecinos c/ Municipio s/ recomposición ambiental', tribunal: 'Cámara Contencioso Administrativa', fecha: '21/08/2023', sumario: 'Se investigó la contaminación en el suelo y el impacto sobre las napas.', tipo: 'fallo' },
+  { id: 'saij_art13', fuente: 'saij', caratula: 'Artículo 13 de la ley', sumario: 'Se aplica el artículo 13.', tipo: 'fallo' },
+  { id: 'saij_art130', fuente: 'saij', caratula: 'Artículo 130 de la ley', sumario: 'Se aplica el artículo 130.', tipo: 'fallo' },
+  { id: 'saij_art2013', fuente: 'saij', caratula: 'Artículo 2013 de la ley', sumario: 'Se aplica el artículo 2013.', tipo: 'fallo' },
   { id: 'scba_1', fuente: 'scba', caratula: 'Ripodas contra Turcuman. Despido', sumario: 'Si la relación laboral se hallaba deficientemente registrada procede la indemnización.' },
 ];
 fs.writeFileSync(path.join(process.env.DIR_ACERVO_DATOS, 'todo-001.jsonl.gz'), zlib.gzipSync(registros.map((r) => JSON.stringify(r)).join('\n')));
@@ -48,21 +51,38 @@ const { prepararAcervo, buscarEnAcervo, estadoAcervo, consultaFts } = await impo
 const { buscarEnIndice, estadoIndice } = await import('../lib/indice.js');
 const e = await prepararAcervo({ esperar: true });
 
+test('paridad FTS/JSON: abreviaturas cortas y artículos numéricos', async () => {
+  const { consultaFts } = await import('../lib/acervoConsulta.js');
+  const { raicesDe } = await import('../lib/relevancia.js');
+  assert.deepEqual(raicesDe('CN art 13'), ['13', 'art']);
+  assert.equal(consultaFts('CN art 13'), '"art"* AND "13"');
+  assert.equal(consultaFts('art 3'), '"art"* AND "3"');
+  assert.equal(consultaFts('CN'), null, 'no inventar un criterio FTS que el JSON ignora');
+  assert.equal(consultaFts('CN art 13', 'todas', 'CC'), '"art"* AND "13"');
+  assert.equal(consultaFts('sin fe', 'exacta'), '"sin fe"', 'frase exacta preserva palabras cortas');
+});
+
 test('las tandas se importan con sus conteos, la Corte aparte', () => {
   assert.equal(e.activo, true, e.error || '');
   assert.equal(e.version, 'prueba-1');
-  assert.deepEqual(estadoAcervo().conteos, { saij: 9, csjn: 1, scba: 1 });
+  assert.deepEqual(estadoAcervo().conteos, { saij: 12, csjn: 1, scba: 1 });
 });
 
 test('la consulta: raíces sin acentos, modos y exclusión', () => {
   assert.equal(consultaFts('daño moral'), '"dano"* AND "moral"*');
-  assert.equal(consultaFts('indemnización despido', 'alguna'), '"indemnizaci"* OR "despido"*');
+  assert.equal(consultaFts('indemnización despido', 'alguna'), '"indemn"* OR "despid"*');
   assert.equal(consultaFts('registro domiciliario', 'exacta'), '"registro domiciliario"');
   assert.equal(consultaFts('contaminación del suelo', 'exacta'), '"contaminacion del suelo"');
   assert.equal(consultaFts('contaminacion en el suelo', 'exacta'), '"contaminacion en el suelo"');
-  assert.equal(consultaFts('contaminación del suelo'), '"contaminaci"* AND "suelo"*');
+  assert.equal(consultaFts('contaminación del suelo'), '"contam"* AND "suelo"*');
   assert.equal(consultaFts('daño', 'todas', 'moral'), '("dano"*) NOT ("moral"*)');
   assert.equal(consultaFts('de la'), null);
+  assert.equal(consultaFts('artículo 13'), '"articu"* AND "13"');
+  assert.equal(consultaFts('13', 'alguna'), '"13"');
+  assert.equal(consultaFts('artículo', 'todas', '130'), '("articu"*) NOT ("130")');
+  assert.equal(consultaFts('restitución mantenimiento calcula'), '"restit"* AND "manten"* AND "calcul"*');
+  assert.equal(consultaFts('restitución', 'exacta'), '"restitucion"');
+  assert.equal(consultaFts('seguro', 'todas', 'restitución'), '("seguro"*) NOT ("restit"*)');
 });
 
 test('la frase exacta conserva los conectores y no confunde «del suelo» con «en el suelo»', () => {
@@ -119,7 +139,7 @@ test('la búsqueda de respaldo usa el acervo, con años', async () => {
   const expandidaProvincial = await buscarEnIndice('scba', 'multa registral', { modo: 'todas', variantes: ['relación laboral deficientemente registrada'] });
   assert.ok(expandidaProvincial.some((x) => x.id === 'scba_1'), 'la expansión también llega a una base provincial');
   assert.equal((await buscarEnIndice('saij', 'daño moral', { anioHasta: 2010 })).length, 0);
-  assert.equal((await estadoIndice('saij')).acervo, 9);
+  assert.equal((await estadoIndice('saij')).acervo, 12);
 });
 
 test('lo cosechado por el servidor se suma al acervo, se busca y se actualiza cuando llega su texto', async () => {
@@ -155,4 +175,15 @@ test('las fuentes adicionales también se incorporan al acervo y quedan consulta
       sumario: 'Responsabilidad y cobertura jurídica de la fuente ' + fuente }]);
     assert.ok(buscarEnAcervo(fuente, 'cobertura jurídica').some((r) => r.id === id), fuente);
   }
+});
+
+test('FTS conserva números completos sin ampliar 13 a 130 o 2013', () => {
+  const ids = (q, opciones = {}) => buscarEnAcervo('saij', q, opciones).map(r => r.id);
+  assert.deepEqual(ids('artículo 13'), ['saij_art13']);
+  assert.deepEqual(ids('artículo 130'), ['saij_art130']);
+  assert.deepEqual(ids('artículo 2013'), ['saij_art2013']);
+  assert.deepEqual(ids('artículo 13', { excluir: '130' }), ['saij_art13']);
+  assert.deepEqual(ids('artículo 13', { modo: 'alguna' }).filter(id => id.startsWith('saij_art')).sort(),
+    ['saij_art13', 'saij_art130', 'saij_art2013'],
+    'el modo alguna puede coincidir por artículo, pero no por prefijo numérico');
 });
