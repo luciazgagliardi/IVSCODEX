@@ -46,7 +46,7 @@ const plano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀
 // Mantener paridad con palabrasUtiles del respaldo JSON: las abreviaturas
 // alfabéticas de dos caracteres no son raíces útiles; los artículos numéricos
 // de una o dos cifras sí lo son. Frase exacta conserva todos los tokens.
-function terminos(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter((w) => (/^\\d+$/.test(w) || w.length >= 3) && !VACIAS.has(w)); }
+function terminos(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter((w) => (/^\d+$/.test(w) || w.length >= 3) && !VACIAS.has(w)); }
 // En frase exacta no se pueden quitar conectores: «contaminación del suelo»
 // no equivale a la secuencia «contaminación suelo». FTS5 debe recibir todos
 // los tokens, en orden, para que la frase consultada exista literalmente.
