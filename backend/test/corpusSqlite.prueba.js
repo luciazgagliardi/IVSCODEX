@@ -85,6 +85,14 @@ test('recuperación documental real FTS5: corpus, variantes, jurisdicción y pag
   let conFiltros;
   try {
     conFiltros = cargar(false);
+    // Regresiones observadas en los logs de 1ec5c0a. No se cambian etiquetas:
+    // se exige recuperar el positivo ya anotado con el filtro operativo.
+    const regresiones = new Map([
+      ['caída en vereda municipal y responsabilidad estatal por falta de mantenimiento', 'mza-scjm-ureta-responsabilidad-municipal-2026-08-19'],
+      ['cómo se calcula la base de honorarios del abogado en una causa de alimentos definitivos', 'mza-scjm-codina-honorarios-alimentos-2026-08-12'],
+      ['plan de ahorro Chevrolet La Segunda seguro cuotas restitución proceso de consumo privación de uso', 'mza-mendoza-garay-plan-ahorro-2026-09-15'],
+    ]);
+    const comprobadas = new Set();
     let total = 0;
     for (const caso of corpus.casos) {
       assert.equal(caso.aptoParaMetricas, false);
@@ -103,12 +111,18 @@ test('recuperación documental real FTS5: corpus, variantes, jurisdicción y pag
         const ftsExpandido = evaluar(consultar(sinFiltros, 'ivscodex2corpus', q, { variantes }), caso);
         const ftsFiltrado = evaluar(consultar(conFiltros, base, q, { tribunal }, validar), caso);
         const ftsFiltradoExpandido = evaluar(consultar(conFiltros, base, q, { tribunal, variantes }, validar), caso);
+        if (regresiones.has(q)) {
+          assert.ok(ftsFiltrado.recuperados.includes(regresiones.get(q)), 'regresión morfológica: ' + q);
+          assert.deepEqual(ftsFiltrado.negativosRecuperados, [], 'el filtro operativo no debe añadir negativos en esta regresión');
+          comprobadas.add(q);
+        }
         t.diagnostic(JSON.stringify({ caso: caso.id, consulta: q, variante: i > 0, fts, ftsExpandido,
           ftsFiltrado, ftsFiltradoExpandido, variantesVerificadas: variantes, filtroOperativo: { base, tribunal }, aptoParaMetricas: false }));
         total++;
       }
     }
     assert.equal(total, corpus.casos.reduce((n, c) => n + 1 + c.variantesConsulta.length, 0));
+    assert.equal(comprobadas.size, regresiones.size);
   } finally {
     conFiltros?.close();
     sinFiltros.close();

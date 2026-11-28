@@ -51,7 +51,10 @@ function terminos(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter((w) => (/^\d
 // no equivale a la secuencia «contaminación suelo». FTS5 debe recibir todos
 // los tokens, en orden, para que la frase consultada exista literalmente.
 function terminosDeFrase(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter(Boolean); }
-const raiz = (w) => (w.length > 7 ? w.slice(0, Math.max(5, w.length - 2)) : w);
+// Igual longitud de raíz que relevancia.js (seis caracteres como máximo).
+// FTS5 busca prefijos de tokens, no subcadenas: conserva esa protección
+// y tolera flexiones como restitución/restituir, calcula/cálculo.
+const raiz = (w) => w.slice(0, 6);
 /*
  * Nombres de magistrados. Buscar «aida kemelmajer» tiene que traer los fallos
  * que firmó, aunque la ficha diga sólo «Kemelmajer Romano Bohm»: si cada

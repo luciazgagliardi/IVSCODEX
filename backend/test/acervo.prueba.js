@@ -70,16 +70,19 @@ test('las tandas se importan con sus conteos, la Corte aparte', () => {
 
 test('la consulta: raíces sin acentos, modos y exclusión', () => {
   assert.equal(consultaFts('daño moral'), '"dano"* AND "moral"*');
-  assert.equal(consultaFts('indemnización despido', 'alguna'), '"indemnizaci"* OR "despido"*');
+  assert.equal(consultaFts('indemnización despido', 'alguna'), '"indemn"* OR "despid"*');
   assert.equal(consultaFts('registro domiciliario', 'exacta'), '"registro domiciliario"');
   assert.equal(consultaFts('contaminación del suelo', 'exacta'), '"contaminacion del suelo"');
   assert.equal(consultaFts('contaminacion en el suelo', 'exacta'), '"contaminacion en el suelo"');
-  assert.equal(consultaFts('contaminación del suelo'), '"contaminaci"* AND "suelo"*');
+  assert.equal(consultaFts('contaminación del suelo'), '"contam"* AND "suelo"*');
   assert.equal(consultaFts('daño', 'todas', 'moral'), '("dano"*) NOT ("moral"*)');
   assert.equal(consultaFts('de la'), null);
   assert.equal(consultaFts('artículo 13'), '"articu"* AND "13"');
   assert.equal(consultaFts('13', 'alguna'), '"13"');
   assert.equal(consultaFts('artículo', 'todas', '130'), '("articu"*) NOT ("130")');
+  assert.equal(consultaFts('restitución mantenimiento calcula'), '"restit"* AND "manten"* AND "calcul"*');
+  assert.equal(consultaFts('restitución', 'exacta'), '"restitucion"');
+  assert.equal(consultaFts('seguro', 'todas', 'restitución'), '("seguro"*) NOT ("restit"*)');
 });
 
 test('la frase exacta conserva los conectores y no confunde «del suelo» con «en el suelo»', () => {
