@@ -51,6 +51,17 @@ const { prepararAcervo, buscarEnAcervo, estadoAcervo, consultaFts } = await impo
 const { buscarEnIndice, estadoIndice } = await import('../lib/indice.js');
 const e = await prepararAcervo({ esperar: true });
 
+test('paridad FTS/JSON: abreviaturas cortas y artículos numéricos', async () => {
+  const { consultaFts } = await import('../lib/acervoConsulta.js');
+  const { raicesDe } = await import('../lib/relevancia.js');
+  assert.deepEqual(raicesDe('CN art 13'), ['13', 'art']);
+  assert.equal(consultaFts('CN art 13'), '"art"* AND "13"');
+  assert.equal(consultaFts('art 3'), '"art"* AND "3"');
+  assert.equal(consultaFts('CN'), null, 'no inventar un criterio FTS que el JSON ignora');
+  assert.equal(consultaFts('CN art 13', 'todas', 'CC'), '"art"* AND "13"');
+  assert.equal(consultaFts('sin fe', 'exacta'), '"sin fe"', 'frase exacta preserva palabras cortas');
+});
+
 test('las tandas se importan con sus conteos, la Corte aparte', () => {
   assert.equal(e.activo, true, e.error || '');
   assert.equal(e.version, 'prueba-1');

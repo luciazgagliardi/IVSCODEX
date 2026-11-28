@@ -43,7 +43,10 @@ export function ftsConMagistrados(db) {
 /* La consulta de FTS5: cada palabra por su raíz («indemniz*»), en el modo pedido. */
 const VACIAS = new Set('de del la las el los un una unos unas y e o u en al a ante con sin por para que se su sus lo le les es son como mas sobre entre desde hasta segun contra ni no'.split(' '));
 const plano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-function terminos(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter((w) => w.length >= 2 && !VACIAS.has(w)); }
+// Mantener paridad con palabrasUtiles del respaldo JSON: las abreviaturas
+// alfabéticas de dos caracteres no son raíces útiles; los artículos numéricos
+// de una o dos cifras sí lo son. Frase exacta conserva todos los tokens.
+function terminos(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter((w) => (/^\\d+$/.test(w) || w.length >= 3) && !VACIAS.has(w)); }
 // En frase exacta no se pueden quitar conectores: «contaminación del suelo»
 // no equivale a la secuencia «contaminación suelo». FTS5 debe recibir todos
 // los tokens, en orden, para que la frase consultada exista literalmente.
