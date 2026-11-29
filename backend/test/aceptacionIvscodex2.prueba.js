@@ -157,3 +157,21 @@ test('si todas las respuestas tienen resultados malformados, se informa fallo de
     (error) => error instanceof Error && Boolean(error.codigo),
   );
 });
+
+
+test('fichas sin identificador se descartan sin anunciar cobertura completa', async () => {
+  const salida = await buscarPorArticulo({
+    slug: 'mendoza',
+    art: '1741',
+    buscar: async ({ q }) => q === 'art 1741'
+      ? { total: 2, resultados: [{ id: 'fallo-1' }, { caratula: 'Ficha incompleta' }], siguienteDesde: null }
+      : { total: 0, resultados: [], siguienteDesde: null },
+  });
+
+  assert.equal(salida.total, 1);
+  assert.equal(salida.revisados, 2);
+  assert.equal(salida.totalParcial, true);
+  assert.equal(salida.porArticulo.formas[0].totalParcial, true);
+  assert.equal(salida.porArticulo.formas[1].totalParcial, false);
+  assert.deepEqual(salida.resultados.map((x) => x.id), ['fallo-1']);
+});
