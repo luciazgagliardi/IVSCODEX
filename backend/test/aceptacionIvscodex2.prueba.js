@@ -74,3 +74,34 @@ test('si fallan todas las formas de una búsqueda por artículo, devuelve un err
     (error) => error instanceof Error && Boolean(error.codigo),
   );
 });
+
+test('total declarado mayor que el lote sin cursor conserva parcialidad por forma y unión', async () => {
+  const salida = await buscarPorArticulo({
+    slug: 'mendoza',
+    art: '1741',
+    buscar: async ({ q }) => q === 'art 1741'
+      ? { total: 18, resultados: [{ id: 'fallo-1', caratula: 'Pérez' }], siguienteDesde: null }
+      : { total: 0, resultados: [], siguienteDesde: null },
+  });
+
+  assert.equal(salida.total, 1);
+  assert.equal(salida.totalParcial, true);
+  assert.equal(salida.revisados, 1);
+  assert.equal(salida.porArticulo.formas[0].total, 18);
+  assert.equal(salida.porArticulo.formas[0].totalParcial, true);
+  assert.equal(salida.porArticulo.formas[1].totalParcial, false);
+});
+
+test('un total cero declarado con resultados no vacíos no genera parcialidad falsa', async () => {
+  const salida = await buscarPorArticulo({
+    slug: 'mendoza',
+    art: '1741',
+    buscar: async ({ q }) => q === 'art 1741'
+      ? { total: 0, resultados: [{ id: 'fallo-1' }], siguienteDesde: null }
+      : { total: 0, resultados: [], siguienteDesde: null },
+  });
+
+  assert.equal(salida.total, 1);
+  assert.equal(salida.totalParcial, false);
+  assert.ok(salida.porArticulo.formas.every(f => f.totalParcial === false));
+});

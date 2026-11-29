@@ -168,8 +168,15 @@ export async function buscarPorArticulo({ slug, buscar, art, norma, modo, exclui
         ...(anioValido(anioHasta) ? { anioHasta: Number(anioHasta) } : {}),
         ...(tribunal ? { tribunal } : {}),
       });
-      revisados += (r.resultados || []).length;
-      incompleta ||= Boolean(r.totalParcial || r.siguienteDesde != null);
+      const encontrados = Array.isArray(r.resultados) ? r.resultados.length : 0;
+      // Algunos conectores informan un total superior al lote devuelto sin
+      // entregar cursor. Esa respuesta sigue siendo parcial: no presentar
+      // el total de la unión como si se hubiera agotado la fuente.
+      const totalDeclarado = typeof r.total === 'number' && Number.isFinite(r.total) ? r.total : null;
+      const parcial = Boolean(r.totalParcial || r.siguienteDesde != null ||
+        (totalDeclarado !== null && totalDeclarado > encontrados));
+      revisados += encontrados;
+      incompleta ||= parcial;
       const porNumero = formas.indexOf(forma) < formasPorNumero;
       let nuevos = 0;
       for (const x of (r.resultados || [])) {
@@ -186,10 +193,10 @@ export async function buscarPorArticulo({ slug, buscar, art, norma, modo, exclui
         porId.set(x.id, { ...x, citaElNumero: porNumero });
         nuevos++;
       }
-      usadas.push({ forma, encontrados: (r.resultados || []).length, nuevos,
-        total: typeof r.total === 'number' && Number.isFinite(r.total) ? r.total : null,
+      usadas.push({ forma, encontrados, nuevos,
+        total: totalDeclarado,
         siguienteDesde: r.siguienteDesde ?? null,
-        totalParcial: Boolean(r.totalParcial || r.siguienteDesde != null) });
+        totalParcial: parcial });
     } catch (e) {
       incompleta = true;
       usadas.push({ forma, error: (e && e.message) || 'falló' });
