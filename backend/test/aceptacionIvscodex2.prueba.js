@@ -105,3 +105,29 @@ test('un total cero declarado con resultados no vacíos no genera parcialidad fa
   assert.equal(salida.totalParcial, false);
   assert.ok(salida.porArticulo.formas.every(f => f.totalParcial === false));
 });
+
+test('una respuesta estructurada ok:false no confirma ausencia de jurisprudencia', async () => {
+  const salida = await buscarPorArticulo({
+    slug: 'mendoza',
+    art: '1741',
+    buscar: async ({ q }) => q === 'art 1741'
+      ? { ok: false, mensaje: 'Acceso denegado', total: 0, resultados: [] }
+      : { ok: true, total: 0, resultados: [], siguienteDesde: null },
+  });
+
+  assert.equal(salida.total, 0);
+  assert.equal(salida.totalParcial, true);
+  assert.match(salida.porArticulo.formas[0].error, /Acceso denegado/);
+  assert.equal(salida.porArticulo.formas[1].totalParcial, false);
+});
+
+test('si todas las formas devuelven ok:false, la búsqueda falla en lugar de devolver cero', async () => {
+  await assert.rejects(
+    buscarPorArticulo({
+      slug: 'mendoza',
+      art: '1741',
+      buscar: async () => ({ ok: false, mensaje: 'Fuente inaccesible', resultados: [] }),
+    }),
+    (error) => error instanceof Error && Boolean(error.codigo),
+  );
+});
