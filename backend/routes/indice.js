@@ -179,7 +179,10 @@ export async function buscarPorArticulo({ slug, buscar, art, norma, modo, exclui
       // entregar cursor. Esa respuesta sigue siendo parcial: no presentar
       // el total de la unión como si se hubiera agotado la fuente.
       const totalDeclarado = typeof r.total === 'number' && Number.isFinite(r.total) ? r.total : null;
-      const parcial = Boolean(r.totalParcial || r.siguienteDesde != null ||
+      const registrosInvalidos = r.resultados.some((x) => !x || typeof x !== 'object' || !x.id);
+      // Una ficha sin identificador no puede incorporarse a la unión. No
+      // anunciar la recuperación como completa si hubo fichas descartadas.
+      const parcial = Boolean(registrosInvalidos || r.totalParcial || r.siguienteDesde != null ||
         (totalDeclarado !== null && totalDeclarado > encontrados));
       revisados += encontrados;
       incompleta ||= parcial;
