@@ -131,3 +131,29 @@ test('si todas las formas devuelven ok:false, la búsqueda falla en lugar de dev
     (error) => error instanceof Error && Boolean(error.codigo),
   );
 });
+
+test('una respuesta sin lista de resultados no se interpreta como cero confirmado', async () => {
+  const salida = await buscarPorArticulo({
+    slug: 'mendoza',
+    art: '1741',
+    buscar: async ({ q }) => q === 'art 1741'
+      ? { ok: true, total: 0 }
+      : { ok: true, total: 0, resultados: [], siguienteDesde: null },
+  });
+
+  assert.equal(salida.total, 0);
+  assert.equal(salida.totalParcial, true);
+  assert.match(salida.porArticulo.formas[0].error, /resultados ausentes/);
+  assert.equal(salida.porArticulo.formas[1].totalParcial, false);
+});
+
+test('si todas las respuestas tienen resultados malformados, se informa fallo de fuente', async () => {
+  await assert.rejects(
+    buscarPorArticulo({
+      slug: 'mendoza',
+      art: '1741',
+      buscar: async () => ({ ok: true, total: 0, resultados: {} }),
+    }),
+    (error) => error instanceof Error && Boolean(error.codigo),
+  );
+});
