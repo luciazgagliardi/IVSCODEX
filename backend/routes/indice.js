@@ -171,6 +171,9 @@ export async function buscarPorArticulo({ slug, buscar, art, norma, modo, exclui
       // Un conector puede devolver una respuesta estructurada de error sin lanzar.
       // No convertir { ok: false } en un cero jurisprudencial confirmado.
       if (!r || r.ok === false) throw new Error(r?.mensaje || r?.error || 'La fuente no respondió correctamente');
+      // Sin un arreglo de resultados no existe evidencia de una respuesta vacía.
+      // Tratarla como error evita confirmar falsamente cero fallos.
+      if (!Array.isArray(r.resultados)) throw new Error('Respuesta inválida de la fuente: resultados ausentes o no son una lista');
       const encontrados = Array.isArray(r.resultados) ? r.resultados.length : 0;
       // Algunos conectores informan un total superior al lote devuelto sin
       // entregar cursor. Esa respuesta sigue siendo parcial: no presentar
