@@ -2,7 +2,7 @@ name: Pruebas completas del backend
 
 on:
   push:
-    branches: [main, development/ivscodex-2.0-live-engine]
+    branches: [main, development/ivscodex-2.0-live-engine, development/ivscodex-2.0-articulo-total-parcial]
     paths:
       - "backend/**"
       - "docs/ivscodex-2.0/**"
@@ -10,7 +10,7 @@ on:
       - "frontend/pasajes.js"
       - ".github/workflows/pruebas-completas.yml"
   pull_request:
-    branches: [main, development/ivscodex-2.0-live-engine]
+    branches: [main, development/ivscodex-2.0-live-engine, development/ivscodex-2.0-articulo-total-parcial]
     paths:
       - "backend/**"
       - "docs/ivscodex-2.0/**"
