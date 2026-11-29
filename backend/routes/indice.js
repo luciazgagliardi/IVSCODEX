@@ -168,6 +168,9 @@ export async function buscarPorArticulo({ slug, buscar, art, norma, modo, exclui
         ...(anioValido(anioHasta) ? { anioHasta: Number(anioHasta) } : {}),
         ...(tribunal ? { tribunal } : {}),
       });
+      // Un conector puede devolver una respuesta estructurada de error sin lanzar.
+      // No convertir { ok: false } en un cero jurisprudencial confirmado.
+      if (!r || r.ok === false) throw new Error(r?.mensaje || r?.error || 'La fuente no respondió correctamente');
       const encontrados = Array.isArray(r.resultados) ? r.resultados.length : 0;
       // Algunos conectores informan un total superior al lote devuelto sin
       // entregar cursor. Esa respuesta sigue siendo parcial: no presentar
