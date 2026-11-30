@@ -10,7 +10,7 @@
 <!-- Política de contenido: la página solo puede cargar scripts propios, hablar con su
      propio servidor (API), con el backend publicado, con SAIJ y con la API de
      series de datos.gob.ar, y nunca cargar plugins ni cambiar su base de enlaces. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://localhost:3000 https://iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net https://www.saij.gob.ar https://apis.datos.gob.ar https://api.bcra.gob.ar; frame-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.saij.gob.ar https://apis.datos.gob.ar https://api.bcra.gob.ar; frame-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 
 <link rel="preload" as="image" href="./grano.png" media="(min-width:761px)">
@@ -3621,23 +3621,7 @@ function nuevoEstado(){
    GitHub Pages, sin backend propio en el mismo origen). Reemplazá el
    placeholder de abajo por la URL real una vez que despliegues backend/. */
 function detectarServidor(){
-  var desplegado="https://iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net/api";
-  var candidatos=[];
-  var local=location.hostname==="localhost"||location.hostname==="127.0.0.1";
-  if(local){
-    candidatos.push("/api");
-    if(location.port!=="3000") candidatos.push("http://localhost:3000/api");
-  }else{
-    // En GitHub Pages o un dominio público, la API real se consulta PRIMERO.
-    // No sondear localhost desde HTTPS: el navegador lo bloquearía.
-    if(location.hostname==="iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net") candidatos.push("/api");
-    if(desplegado.indexOf("TU-BACKEND")===-1) candidatos.push(desplegado);
-    if((location.protocol==="https:"||location.protocol==="http:")&&
-       !location.hostname.endsWith("github.io")&&
-       location.hostname!=="iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net"){
-      candidatos.push("/api");
-    }
-  }
+  var candidatos=["/api"];
   var i=0;
   function mostrarConexion(){
     if(estado.tab==="lector"||estado.tab==="buscar"||estado.tab==="verificar") render();
