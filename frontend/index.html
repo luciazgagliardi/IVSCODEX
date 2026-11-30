@@ -7007,23 +7007,41 @@ function precargarPaginasIndice(slug,imBusco,busquedaId,cuerpoBase){
    Azure suele disponer de un hilo lector: enviar 15 consultas locales juntas
    hacía que vencieran sus 12 s de espera mientras seguían en cola. Los pedidos
    oficiales no pasan por esta cola y siguen ejecutándose en paralelo. */
-var colaAcervoPantalla=[],acervoPantallaActivos=0;
+var colaAcervoPantalla=[],acervoRapidasActivas=0,acervoPesadasActivas=0;
 function despacharAcervoPantalla(){
-  // Dos consultas en paralelo: una búsqueda con un conteo FTS difícil no
-  // puede retener toda la cola de primeras páginas de las demás fuentes.
-  while(acervoPantallaActivos<2&&colaAcervoPantalla.length){
-    var t=colaAcervoPantalla.shift();
-    if(!t.vigente()){t.resolver(null);continue;}
-    acervoPantallaActivos++;
+  // Dos carriles. Las primeras páginas (rapida) tienen el suyo: hasta cuatro a
+  // la vez. Los conteos exactos y las páginas profundas, otro: uno solo. Antes
+  // compartían dos ranuras y dos conteos lentos (hasta 24 s en el servidor
+  // publicado) frenaban las primeras páginas de todas las demás fuentes, que
+  // vencían: aparecía el número y el listado quedaba vacío.
+  for(var i=0;i<colaAcervoPantalla.length;){
+    var t=colaAcervoPantalla[i];
+    if(!t.vigente()){colaAcervoPantalla.splice(i,1);t.resolver(null);continue;}
+    if(t.rapida?acervoRapidasActivas>=4:acervoPesadasActivas>=1){i++;continue;}
+    colaAcervoPantalla.splice(i,1);
+    if(t.rapida)acervoRapidasActivas++;else acervoPesadasActivas++;
     (function(t){
       var controlador=new AbortController();
-      var reloj=setTimeout(function(){controlador.abort();},t.rapida?8500:(t.soloConteo?55000:32000));
+      var reloj=setTimeout(function(){controlador.abort();},t.rapida?13000:(t.soloConteo?55000:32000));
       fetch(estado.api+"/indice/"+t.slug+"/local",{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:t.cuerpo,signal:controlador.signal
-      }).then(function(r){return r.json();}).then(t.resolver,t.rechazar)
+      }).then(function(r){return r.json();})
+        .then(function(d){
+          // una primera página que el servidor no alcanzó a leer se pide una vez más:
+          // la segunda suele salir de la memoria de la primera
+          if(t.rapida&&!t.reintentada&&d&&d.ok===false&&d.codigo==="SIN_COPIA_LOCAL"&&t.vigente()){
+            return fetch(estado.api+"/indice/"+t.slug+"/local",{
+              method:"POST",headers:{"Content-Type":"application/json"},
+              body:t.cuerpo,signal:controlador.signal
+            }).then(function(r){return r.json();});
+          }
+          return d;
+        })
+        .then(t.resolver,t.rechazar)
         .finally(function(){
-          clearTimeout(reloj);acervoPantallaActivos--;
+          clearTimeout(reloj);
+          if(t.rapida)acervoRapidasActivas--;else acervoPesadasActivas--;
           despacharAcervoPantalla();
         });
     })(t);

@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buscarMza, filtrosFormulario } from '../lib/indiceMza.js';
+import { buscarMza, filtrosFormulario, limpiarTextoMza } from '../lib/indiceMza.js';
 
 const FICHA = `<div class="ficha" id="cc_1_2"><div class="materia">DERECHO CIVIL</div>
 <div class="voces">DAÑO MORAL</div><div class="texto">Sumario</div>
@@ -45,5 +45,22 @@ test('"La busqueda vencio" es una falla de la fuente, no cero resultados', async
   const sim = simular({ armarSql: '323@@SELECT 1', buscar: '\r\nLa busqueda vencio. Por favor vuelva a realizarla.' });
   try {
     await assert.rejects(buscarMza({ q: 'daño moral', tribunal: 'SC' }), (e) => e.codigo === 'INDICE_MZA_FALLA');
+  } finally { sim.restaurar(); }
+});
+
+test('el texto se limpia de lo que rompe el buscador del Tribunal (apóstrofes, SQL, comillas)', async () => {
+  assert.equal(limpiarTextoMza("O'Higgins"), 'O Higgins');
+  assert.equal(limpiarTextoMza('«caducidad de instancia»'), 'caducidad de instancia');
+  assert.equal(limpiarTextoMza('SELECT * FROM fallos; -- x'), 'SELECT FROM fallos x');
+  assert.equal(limpiarTextoMza('daño   moral'), 'daño moral');
+  assert.equal(limpiarTextoMza('100% incapacidad ley 24.240'), '100% incapacidad ley 24.240');
+  assert.equal(limpiarTextoMza(null), '');
+});
+
+test('buscar manda al sitio el texto ya limpio (un apóstrofe no llega al formulario)', async () => {
+  const sim = simular({ armarSql: '3@@SELECT 1', buscar: FICHA });
+  try {
+    await buscarMza({ q: "O'Higgins", tribunal: 'SC', porPagina: 10 });
+    assert.equal(sim.pedidos[0].get('libre'), 'O Higgins');
   } finally { sim.restaurar(); }
 });

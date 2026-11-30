@@ -121,6 +121,10 @@ test('la carga del acervo tiene respuesta preliminar y conteo exacto diferido', 
 test('la primera página no se bloquea por el conteo de otra fuente', () => {
   const acervo = fs.readFileSync(new URL('../lib/acervo.js', import.meta.url), 'utf8');
   assert.match(acervo, /const N_HILOS = Math\.max\(2,/);
-  assert.match(html, /while\(acervoPantallaActivos<2&&colaAcervoPantalla\.length\)/);
+  // carriles separados: las primeras páginas (hasta 4) y los conteos (1) no compiten por las mismas ranuras
+  assert.match(html, /acervoRapidasActivas>=4:acervoPesadasActivas>=1/);
   assert.match(html, /if\(t\.rapida\)/);
+  // y en el servidor un lector queda reservado para las primeras páginas
+  assert.match(acervo, /PRIORIDAD_RAPIDA/);
+  assert.match(acervo, /pesadasEnCurso >= maxHilos - 1/);
 });

@@ -227,9 +227,28 @@ const FICHAS_POR_TANDA = 60;
 /** Cuántas tandas como mucho en un mismo pedido. Ver lib/paginarFiltrado.js. */
 const MAX_TANDAS = 3;
 
+/**
+ * Deja el texto en una forma que el buscador del Tribunal acepta.
+ *
+ * Su formulario arma una consulta SQL con lo escrito: un apóstrofe («O'Higgins»)
+ * la rompe y el sitio contesta un error sin el separador "@@"; y un texto con
+ * forma de SQL («SELECT * …», «--», «;») lo corta el firewall con un 403. Esos
+ * signos no sirven para buscar, así que se reemplazan por un espacio: «O'Higgins»
+ * se busca como «O Higgins». También se sacan las comillas, que el sitio
+ * no entiende como frase (ver lib/relevancia.js).
+ */
+export function limpiarTextoMza(texto) {
+  return String(texto || '')
+    .replace(/[‘’‛´`'"“”«»;*\\<>]/g, ' ')
+    .replace(/--+|\/\*|\*\//g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+}
+
 export async function buscarMza({ q, partes: partesForm, modo = 'todas', excluir = '', tribunal = 'SC', pagina = 1, porPagina = 20, desde = null, anioDesde = null, anioHasta = null }) {
-  const partes = String(partesForm || '').trim();
-  const libre = partes ? '' : String(q || '').trim();
+  const partes = limpiarTextoMza(partesForm);
+  const libre = partes ? '' : limpiarTextoMza(q);
   if (!libre && !partes) throw errores.consultaVacia();
 
   // Este buscador SOLO sabe "todas las palabras" (ver lib/relevancia.js: las

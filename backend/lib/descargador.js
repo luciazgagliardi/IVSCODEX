@@ -155,7 +155,15 @@ const agenteSeguro = new Agent({
 const siguienteTurno = new Map();
 
 // Sitios que sirven archivos fijos (PDF de Juristeca): menos espera entre pedidos.
-const ESPERA_PROPIA = { 'juristeca.jusbaires.gob.ar': 400 };
+// Mendoza y SAIJ: una búsqueda en vivo son 8 a 16 pedidos seguidos al mismo
+// sitio (cuatro fueros, dos o tres tandas cada uno); a 1,5 s entre pedidos
+// eran 12 a 30 s de espera sólo de cortesía. 0,6 s sigue siendo un ritmo
+// moderado (menos de dos pedidos por segundo).
+const ESPERA_PROPIA = {
+  'juristeca.jusbaires.gob.ar': 400,
+  'wwwjuri.jus.mendoza.gov.ar': 600,
+  'www.saij.gob.ar': 600,
+};
 
 export async function esperarTurno(host) {
   const ahora = Date.now();
