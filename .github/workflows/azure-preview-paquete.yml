@@ -1,0 +1,52 @@
+name: Preparar paquete Azure Preview 2.0 (sin desplegar)
+
+on:
+  push:
+    branches: [development/ivscodex-2.0-azure-preview]
+
+permissions:
+  contents: read
+
+jobs:
+  paquete:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Instalar y verificar backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
+          node --check preview-start.mjs
+      - name: Crear paquete independiente
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/ivs-preview"
+          mkdir -p "$STAGE"
+          # Solo archivos versionados del commit; nunca traer la rama acervo.
+          git archive HEAD backend frontend | tar -x -C "$STAGE"
+          for path in backend/usuarios backend/indice backend/cache backend/ocr-cache backend/acervo-datos backend/.env; do
+            test ! -e "$STAGE/$path" || { echo "Datos de runtime no permitidos: $path"; exit 1; }
+          done
+          cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
+          rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
+          npm --prefix "$STAGE/backend" ci --omit=dev
+          printf '%s\n' '{"name":"ivscodex-preview","private":true,"scripts":{"start":"node backend/preview-start.mjs"}}' > "$STAGE/package.json"
+          cd "$STAGE"
+          zip -q -r "$RUNNER_TEMP/ivscodex-2-preview.zip" backend frontend package.json
+          sha256sum "$RUNNER_TEMP/ivscodex-2-preview.zip" > "$RUNNER_TEMP/ivscodex-2-preview.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ivscodex-2-azure-preview
+          path: |
+            ${{ runner.temp }}/ivscodex-2-preview.zip
+            ${{ runner.temp }}/ivscodex-2-preview.sha256
+          if-no-files-found: error
+          retention-days: 7
