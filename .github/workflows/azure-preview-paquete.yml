@@ -35,6 +35,27 @@ jobs:
           for path in backend/usuarios backend/indice backend/cache backend/ocr-cache backend/acervo-datos backend/.env; do
             test ! -e "$STAGE/$path" || { echo "Datos de runtime no permitidos: $path"; exit 1; }
           done
+          # Aislar todas las rutas API del frontend, sin alterar CSS ni assets.
+          python3 - "$STAGE/frontend" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          script = root / "script.js"
+          src = script.read_text()
+          start = src.index("  var BACKEND_DESPLEGADO = ")
+          end = src.index("\n\n  function mostrarError", start)
+          src = src[:start] + "  var backendConfigurado = true;\n  var API = '/api';" + src[end:]
+          script.write_text(src)
+          for page in root.glob("version-*.html"):
+              src = page.read_text()
+              src = src.replace('  candidatos.push("http://localhost:3000/api");\n', '')
+              src = src.replace('  var desplegado="https://iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net/api";\n  if(desplegado.indexOf("TU-BACKEND")===-1) candidatos.push(desplegado); // si nadie reemplazo el placeholder, ni lo intenta: ahorra el timeout de red a un dominio que sabemos que no existe\n', '')
+              page.write_text(src)
+          for page in root.rglob("*"):
+              if page.is_file() and page.suffix in (".js", ".html"):
+                  assert "iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net" not in page.read_text(), page
+          PY
+          node --check "$STAGE/frontend/script.js"
           cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
           rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
           npm --prefix "$STAGE/backend" ci --omit=dev
