@@ -59,5 +59,5 @@ test('Catamarca no abandona su índice local antes de que finalice el FTS', () =
   const catamarca = fs.readFileSync(new URL('../lib/indiceCatamarca.js', import.meta.url), 'utf8');
   const ruta = fs.readFileSync(new URL('../routes/indice.js', import.meta.url), 'utf8');
   assert.match(catamarca, /espera: 50_000, prioridad: 8/);
-  assert.match(ruta, /slug === 'catamarca' \? 50_000 : 7000/);
+  assert.match(ruta, /slug === 'catamarca' \? 50_000 : 9000/);
 });
