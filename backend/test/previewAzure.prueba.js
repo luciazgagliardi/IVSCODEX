@@ -6,9 +6,10 @@ import { configuracionPreview } from '../preview-start.mjs';
 const base = { IVS_PREVIEW_SITE: 'ivscodex-2-preview-qa', WEBSITE_SITE_NAME: 'ivscodex-2-preview-qa' };
 test('preview separa cuentas, índice y tandas y desactiva cosechas', () => {
   const config = configuracionPreview(base);
-  for (const key of ['DIR_DATOS','DIR_CACHE','DIR_INDICE','DIR_USUARIOS','DIR_ACERVO','DIR_ACERVO_DATOS']) {
+  for (const key of ['DIR_DATOS','DIR_CACHE','DIR_INDICE','DIR_USUARIOS','DIR_ACERVO']) {
     assert.match(config[key], /^\/home\/ivscodex-2-preview-data(?:\/|$)/);
   }
+  assert.equal(config.DIR_ACERVO_DATOS, new URL('../preview-seed/', import.meta.url).pathname);
   assert.equal(config.COSECHA_CABA, '0');
   assert.equal(config.CORPUS_CORTEIDH, '0');
   assert.equal(config.IVS_PREVIEW, '1');
@@ -16,7 +17,7 @@ test('preview separa cuentas, índice y tandas y desactiva cosechas', () => {
 for (const override of [
   { WEBSITE_SITE_NAME: 'IURIS' }, { IVS_PREVIEW_SITE: 'IURIS' },
   { WEBSITE_SLOT_NAME: 'staging' }, { DIR_DATOS: '/home/datos' },
-  { DIR_USUARIOS: '/home/datos/usuarios' }, { SCRAPER_API_KEY: 'dummy' },
+  { DIR_ACERVO_DATOS: '/home/datos/acervo' }, { DIR_USUARIOS: '/home/datos/usuarios' }, { SCRAPER_API_KEY: 'dummy' },
   { RELE_URL: 'dummy' }, { COSECHA_CABA: '1' }, { CORPUS_CORTEIDH: '1' },
   { CORS_ORIGENES: '*' }, { PERMITIR_RED_PRIVADA: 'true' }
 ]) test('preview rechaza configuración incompatible: '+Object.keys(override)[0], () => {
