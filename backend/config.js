@@ -98,7 +98,9 @@ const ORIGENES_CORS_BASE = (
 // incluirlo: si falta, todos los buscadores parecen «caídos» en el navegador
 // aunque la API responda perfectamente desde curl o desde GitHub Actions.
 const ORIGENES_CORS_PUBLICOS = ['https://luciazgagliardi.github.io'];
-export const CORS_ORIGENES = [...new Set([...ORIGENES_CORS_BASE, ...ORIGENES_CORS_PUBLICOS])];
+export const CORS_ORIGENES = process.env.IVS_PREVIEW === '1'
+  ? [] // La preview sólo consume su propia API; no autoriza orígenes externos.
+  : [...new Set([...ORIGENES_CORS_BASE, ...ORIGENES_CORS_PUBLICOS])];
 
 /** Milisegundos maximos que esperamos a que el sitio de origen responda. */
 export const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 25000);
