@@ -60,6 +60,36 @@ jobs:
           env -u DIR_ACERVO_BASE DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/armarAcervo.mjs"
           node "$STAGE/backend/scripts/verificarPreviewSeed.mjs"
           cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
+          # Smoke HTTP real: proceso exclusivo de preview, frontend y API en el mismo origen.
+          # Nunca se conecta a Azure ni a producción. El proceso muere al terminar el paso.
+          (
+            set -euo pipefail
+            export IVS_PREVIEW_SITE=ivscodex-2-preview-ci
+            export WEBSITE_SITE_NAME=ivscodex-2-preview-ci
+            export PORT=18761
+            node "$STAGE/backend/preview-start.mjs" > "$RUNNER_TEMP/preview-http.log" 2>&1 &
+            PID=$!
+            trap 'kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true' EXIT
+            listo=0
+            for intento in $(seq 1 90); do
+              if curl -fsS --max-time 2 "http://127.0.0.1:$PORT/api/salud" > "$RUNNER_TEMP/salud.json"; then listo=1; break; fi
+              if ! kill -0 "$PID" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            if [ "$listo" -ne 1 ]; then cat "$RUNNER_TEMP/preview-http.log"; exit 1; fi
+            curl -fsS --max-time 10 "http://127.0.0.1:$PORT/" > "$RUNNER_TEMP/portada.html"
+            curl -fsS --max-time 10 "http://127.0.0.1:$PORT/script.js" > "$RUNNER_TEMP/preview-script.js"
+            python3 - "$RUNNER_TEMP/portada.html" "$RUNNER_TEMP/preview-script.js" "$RUNNER_TEMP/salud.json" <<'PYSMOKE'
+          import json, pathlib, sys
+          html, script, health = (pathlib.Path(p).read_text() for p in sys.argv[1:])
+          assert '<html' in html.lower(), 'La portada no es HTML'
+          assert "var API = '/api';" in script, 'El frontend no apunta a la API local'
+          assert 'iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net' not in script, 'Fallback productivo'
+          assert json.loads(health).get('ok') is True, 'Salud HTTP inválida'
+          print('Smoke HTTP: portada, script y /api/salud en mismo origen; sin fallback productivo')
+          PYSMOKE
+          )
+
           rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
           npm --prefix "$STAGE/backend" ci --omit=dev
           printf '%s\n' '{"name":"ivscodex-preview","private":true,"scripts":{"start":"node backend/preview-start.mjs"}}' > "$STAGE/package.json"
