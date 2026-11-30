@@ -60,6 +60,8 @@ jobs:
           env -u DIR_ACERVO_BASE DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/armarAcervo.mjs"
           node "$STAGE/backend/scripts/verificarPreviewSeed.mjs"
           cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
+          rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
+          npm --prefix "$STAGE/backend" ci --omit=dev
           # Smoke HTTP real: proceso exclusivo de preview, frontend y API en el mismo origen.
           # Nunca se conecta a Azure ni a producción. El proceso muere al terminar el paso.
           (
@@ -90,8 +92,6 @@ jobs:
           PYSMOKE
           )
 
-          rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
-          npm --prefix "$STAGE/backend" ci --omit=dev
           printf '%s\n' '{"name":"ivscodex-preview","private":true,"scripts":{"start":"node backend/preview-start.mjs"}}' > "$STAGE/package.json"
           cd "$STAGE"
           zip -q -r "$RUNNER_TEMP/ivscodex-2-preview.zip" backend frontend package.json
