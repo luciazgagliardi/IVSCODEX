@@ -94,7 +94,13 @@ jobs:
 
           printf '%s\n' '{"name":"ivscodex-preview","private":true,"scripts":{"start":"node backend/preview-start.mjs"}}' > "$STAGE/package.json"
           cd "$STAGE"
-          zip -q -r "$RUNNER_TEMP/ivscodex-2-preview.zip" backend frontend package.json
+          # ZIP estable: ordenar entradas, normalizar timestamps y omitir metadatos extra.
+          # La marca temporal procede del commit y no del reloj del runner.
+          EPOCH="$(git -C "$GITHUB_WORKSPACE" show -s --format=%ct "$GITHUB_SHA")"
+          export SOURCE_DATE_EPOCH="$EPOCH"
+          find backend frontend -exec touch -h -d "@$EPOCH" {} +
+          touch -d "@$EPOCH" package.json
+          find backend frontend package.json -print | LC_ALL=C sort | zip -q -X "$RUNNER_TEMP/ivscodex-2-preview.zip" -@
           sha256sum "$RUNNER_TEMP/ivscodex-2-preview.zip" > "$RUNNER_TEMP/ivscodex-2-preview.sha256"
       - uses: actions/upload-artifact@v4
         with:
