@@ -48,7 +48,20 @@ function terminos(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter((w) => w.len
 // no equivale a la secuencia «contaminación suelo». FTS5 debe recibir todos
 // los tokens, en orden, para que la frase consultada exista literalmente.
 function terminosDeFrase(s) { return plano(s).split(/[^a-z0-9ñ]+/).filter(Boolean); }
-const raiz = (w) => (w.length > 7 ? w.slice(0, Math.max(5, w.length - 2)) : w);
+/*
+ * El plural baja al singular ANTES de armar el prefijo. Sin esto, «daños
+ * morales» buscaba «danos*» y «morales*», que no alcanzan a «daño» ni «moral»:
+ * 184 resultados contra 5.580 de «daño moral», para lo mismo.
+ * jueces→juez, morales→moral, razones→razon, daños→daño.
+ */
+function singular(w) {
+  if (w.length <= 3) return w;
+  if (/ces$/.test(w)) return w.slice(0, -3) + 'z';
+  if (/[lnrdjzy]es$/.test(w) && w.length > 5 || /yes$/.test(w) && w.length > 4) return w.slice(0, -2);
+  if (/[^s]s$/.test(w) && w.length > 4) return w.slice(0, -1);
+  return w;
+}
+const raiz = (w) => { const s = singular(w); return s.length > 7 ? s.slice(0, Math.max(5, s.length - 2)) : s; };
 /*
  * Nombres de magistrados. Buscar «aida kemelmajer» tiene que traer los fallos
  * que firmó, aunque la ficha diga sólo «Kemelmajer Romano Bohm»: si cada
