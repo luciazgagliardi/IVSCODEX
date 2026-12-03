@@ -2,7 +2,7 @@ name: Preparar paquete Azure Preview 2.0 (sin desplegar)
 
 on:
   push:
-    branches: [development/ivscodex-2.0-azure-preview]
+    branches: [development/ivscodex-2.0-azure-preview, fix/preview-visible-search-status-20261203]
 
 permissions:
   contents: read
@@ -55,6 +55,19 @@ jobs:
               if page.is_file() and page.suffix in (".js", ".html"):
                   assert "iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net" not in page.read_text(), page
           PY
+          # Regression gate: errors must remain visible in the packaged UI.
+          python3 - "$STAGE/frontend/index.html" <<'PYSTATUS'
+          from pathlib import Path
+          import sys
+          html = Path(sys.argv[1]).read_text()
+          start = html.index('function estadoLista(vis){')
+          end = html.index('function bloqueResultados(vis){', start)
+          status = html[start:end]
+          for marker in ('estadoVivo==="error"', 'im.busco&&im.error', 'role="status"', 'no significa que no existan fallos'):
+              assert marker in status, f'Missing visible search status: {marker}'
+          assert 'El buscador en vivo no está disponible ahora.' in html
+          print('Search status: visible source errors and unavailable API')
+          PYSTATUS
           node --check "$STAGE/frontend/script.js"
           # Construir un acervo inicial SOLO con respaldos versionados, sin red ni rama acervo.
           env -u DIR_ACERVO_BASE DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/armarAcervo.mjs"
