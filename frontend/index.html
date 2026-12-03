@@ -5827,9 +5827,19 @@ function listaTodas(vis){
   }
   return a;
 }
-function estadoLista(vis){ return ''; }
+function estadoLista(vis){
+  var buscando=vis.filter(function(f){ return (estado.indices[f.slug]||{}).cargando; });
+  var pendientesVivo=vis.filter(function(f){return (estado.indices[f.slug]||{}).estadoVivo==="consultando";});
+  var sinVivo=vis.filter(function(f){return (estado.indices[f.slug]||{}).estadoVivo==="error";});
+  var fallaron=vis.filter(function(f){ var im=estado.indices[f.slug]||{}; return im.busco&&im.error; });
+  var h="";
+  if(pendientesVivo.length&&!buscando.length) h+='<p class="rz-aviso">Actualizando fuentes oficiales: '+pendientesVivo.map(function(f){return esc(f.cod);}).join(", ")+'</p>';
+  if(sinVivo.length) h+='<p class="rz-aviso" role="status">Consulta en vivo no disponible en '+sinVivo.map(function(f){return esc(f.cod);}).join(", ")+'. Los resultados del acervo permanecen disponibles.</p>';
+  if(fallaron.length) h+='<p class="rz-aviso" role="status">No se pudo consultar '+fallaron.map(function(f){var im=estado.indices[f.slug]||{};return '<b>'+esc(f.cod)+'</b>'+(im.error?' ('+esc(String(im.error).slice(0,150))+')':'');}).join(', ')+'. Un error de acceso o de red no significa que no existan fallos.</p>';
+  return h;
+}
 function bloqueResultados(vis){
-  if(!estado.api) return '';
+  if(!estado.api) return '<p class="fsb-nota" style="margin:18px 0">El buscador en vivo no está disponible ahora.</p>';
   if(!vis.length) return '<div class="vacio">Ninguna base coincide con estos filtros. <button class="mini" data-act="limpiar-filtros">Limpiar filtros</button></div>';
   var base=estado.verBase?vis.filter(function(f){return f.slug===estado.verBase;})[0]:null;
   if(base){
