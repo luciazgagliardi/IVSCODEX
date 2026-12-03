@@ -24,6 +24,29 @@ jobs:
           npm ci
           npm test
           node --check preview-start.mjs
+      - name: Registrar auditoría de dependencias de producción
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          # npm audit returns nonzero for advisories; preserve the report without masking the risk.
+          npm audit --omit=dev --json > "$RUNNER_TEMP/preview-npm-audit.json" || true
+          python3 - "$RUNNER_TEMP/preview-npm-audit.json" <<'PYAUDIT'
+          import json, sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text())
+          issues = report.get('vulnerabilities', {})
+          severities = report.get('metadata', {}).get('vulnerabilities', {})
+          lines = ['### Azure Preview — auditoría npm de dependencias de producción',
+                   'Severidades: ' + ', '.join(f'{k}: {v}' for k, v in sorted(severities.items()))]
+          for name, detail in sorted(issues.items()):
+              via = detail.get('via', [])
+              advisories = [str(v.get('title', '')) for v in via if isinstance(v, dict)]
+              lines.append(f"- `{name}` ({detail.get('severity', 'desconocida')}): " +
+                           ('; '.join(advisories) or 'dependencia transitiva'))
+          Path(__import__('os').environ['GITHUB_STEP_SUMMARY']).open('a').write('\n'.join(lines) + '\n')
+          print('\n'.join(lines))
+          PYAUDIT
       - name: Crear paquete independiente
         shell: bash
         run: |
