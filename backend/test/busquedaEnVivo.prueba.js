@@ -59,18 +59,13 @@ test('el backend distingue IDs nuevos de fallos ya presentes en el corpus comple
   assert.match(rutas, /pedirEnVivo \? \{ idsNuevosAcervo \} : \{\}/);
 });
 
-test('ninguna sección explica fallas de fuentes ni anuncia el uso o la antigüedad del acervo', () => {
-  for (const texto of [
-    'Consulta en vivo no disponible en',
-    'Los resultados del acervo permanecen disponibles',
-    'Fuente sin respuesta',
-    'La fuente oficial no devolvió coincidencias; los resultados visibles provienen del acervo guardado',
-    'La copia local no tiene coincidencias y el sitio oficial no respondió',
-    'actualizado hasta',
-    'fecha de actualización del acervo',
-    'No se pudo traer este documento.',
-    'No se pudo consultar esta fuente. El error no equivale a cero jurisprudencia.'
-  ]) assert.ok(!html.toLowerCase().includes(texto.toLowerCase()), 'No debería mostrarse: '+texto);
+test('las fuentes fallidas y la indisponibilidad oficial se distinguen de cero resultados', () => {
+  assert.ok(html.includes('Consulta en vivo no disponible en'));
+  assert.ok(html.includes('Los resultados del acervo permanecen disponibles'));
+  assert.ok(html.includes('No se pudo consultar esta fuente. El error no equivale a cero jurisprudencia.'));
+  assert.ok(html.includes('im.busco&&im.error'));
+  assert.ok(html.includes('im.estadoVivo==="error"'));
+  assert.ok(!html.includes('Acervo: <b>'), 'no exponer contadores técnicos');
 });
 
 test('los buscadores no muestran contadores técnicos del acervo ni cifras crudas del sitio', () => {
