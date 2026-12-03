@@ -45,8 +45,8 @@ test('todos los bloques JavaScript inline de la interfaz compilan', () => {
 });
 test('la interfaz permite ordenar por línea jurídica y no confunde un error con cero fallos', () => {
   assert.ok(html.includes('Por línea jurídica'), 'existe la vista agrupada por línea de investigación');
-  assert.ok(!html.includes('Este error no equivale a una búsqueda válida con cero resultados'), 'no se muestran avisos técnicos de fuentes al abogado');
-  assert.ok(!html.includes('Un error de acceso o de red no significa que no existan fallos'), 'la interfaz no presenta explicaciones sobre fallas de conexión');
+  assert.ok(html.includes('Consulta en vivo no disponible en'), 'el usuario distingue indisponibilidad oficial de cero resultados');
+  assert.ok(html.includes('Un error de acceso o de red no significa que no existan fallos'), 'los errores de conexión no se presentan como cero jurisprudencia');
   assert.ok(html.includes('if(im.busco&&im.error)'), 'el estado interno conserva la diferencia entre falla y consulta sin resultados');
   assert.ok(html.includes('return (im.busco&&!im.error&&im.resultados)'), 'una fuente fallida no se transforma en una lista vacía válida');
   const inicioIndice = html.indexOf('var FUENTES_INDICE=[');
