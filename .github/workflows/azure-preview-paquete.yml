@@ -114,6 +114,29 @@ jobs:
           find backend frontend -exec touch -h -d "@$EPOCH" {} +
           touch -d "@$EPOCH" package.json
           find backend frontend package.json -print | LC_ALL=C sort | zip -q -X "$RUNNER_TEMP/ivscodex-2-preview.zip" -@
+          # Dos serializaciones del mismo árbol detectan variación en orden o metadatos.
+          # No equivalen a una reconstrucción independiente en otro runner.
+          find backend frontend package.json -print | LC_ALL=C sort | zip -q -X "$RUNNER_TEMP/ivscodex-2-preview-control.zip" -@
+          zip -T "$RUNNER_TEMP/ivscodex-2-preview.zip"
+          cmp "$RUNNER_TEMP/ivscodex-2-preview.zip" "$RUNNER_TEMP/ivscodex-2-preview-control.zip"
+          # Comprobar que el ZIP final no transporta rutas de datos o secretos.
+          python3 - "$RUNNER_TEMP/ivscodex-2-preview.zip" <<'PYZIP'
+          from pathlib import PurePosixPath
+          from zipfile import ZipFile
+          import sys
+          forbidden = {'usuarios', 'indice', 'cache', 'ocr-cache', 'acervo-datos'}
+          with ZipFile(sys.argv[1]) as package:
+              names = package.namelist()
+              assert len(names) == len(set(names)), 'Entradas duplicadas en ZIP'
+              for name in names:
+                  path = PurePosixPath(name)
+                  assert not path.is_absolute() and '..' not in path.parts, name
+                  assert not (path.parts and path.parts[0] == 'backend' and len(path.parts) > 1 and path.parts[1] in forbidden), name
+                  assert not any(part == '.env' or part.startswith('.env.') for part in path.parts), name
+              for required in ('backend/preview-start.mjs', 'backend/preview-seed/manifiesto.json', 'frontend/index.html', 'frontend/script.js', 'package.json'):
+                  assert required in names, f'Falta entrada obligatoria: {required}'
+          print('ZIP: integridad, serialización estable y rutas de aislamiento verificadas')
+          PYZIP
           sha256sum "$RUNNER_TEMP/ivscodex-2-preview.zip" > "$RUNNER_TEMP/ivscodex-2-preview.sha256"
       - uses: actions/upload-artifact@v4
         with:
