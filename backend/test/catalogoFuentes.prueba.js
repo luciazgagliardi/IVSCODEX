@@ -83,3 +83,14 @@ test('los portales directos provinciales y especializados están registrados', (
 function catalogoIncluye(fragmento) {
   return html.includes(fragmento);
 }
+
+test('la política de conexión de la preview no autoriza API ni formularios de otro origen', () => {
+  const meta = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i);
+  assert.ok(meta, 'la portada declara una política CSP');
+  const directivas = new Map(meta[1].split(';').map(parte => parte.trim().split(/\s+/)).filter(partes => partes[0]).map(([nombre, ...valores]) => [nombre, valores]));
+  const conexiones = directivas.get('connect-src');
+  assert.ok(conexiones?.includes("'self'"), 'el cliente puede consultar su API en el mismo origen');
+  assert.ok(!conexiones.includes('*'), 'la preview no permite conexiones indiscriminadas');
+  assert.ok(!conexiones.some(valor => /(?:^|\.)azurewebsites\.net|(?:^|\.)ivscodex\./i.test(valor)), 'la política no permite endpoints de despliegue externos');
+  assert.deepEqual(directivas.get('form-action'), ["'self'"], 'los formularios permanecen en el mismo origen');
+});
