@@ -62,7 +62,7 @@ test('el backend distingue IDs nuevos de fallos ya presentes en el corpus comple
 test('las fuentes fallidas y la indisponibilidad oficial se distinguen de cero resultados', () => {
   assert.ok(html.includes('Consulta en vivo no disponible en'));
   assert.ok(html.includes('Los resultados del acervo permanecen disponibles'));
-  assert.ok(html.includes('No se pudo consultar esta fuente. El error no equivale a cero jurisprudencia.'));
+  assert.ok(html.includes('Un error de acceso o de red no significa que no existan fallos'));
   assert.ok(html.includes('im.busco&&im.error'));
   assert.ok(html.includes('im.estadoVivo==="error"'));
   assert.ok(!html.includes('Acervo: <b>'), 'no exponer contadores técnicos');
