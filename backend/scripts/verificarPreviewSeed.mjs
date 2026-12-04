@@ -1,4 +1,4 @@
-// Verifica los datos reales empaquetados; no consulta portales ni producción.
+// Verifica exclusivamente fixtures sintéticos; no consulta portales ni producción.
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,6 +11,18 @@ process.env.DIR_INDICE = path.join(tmp, 'indice');
 process.env.DIR_ACERVO_DATOS = fileURLToPath(new URL('../preview-seed/', import.meta.url));
 process.env.ACERVO_COPIA_LOCAL = '0';
 const manifiesto = JSON.parse(await readFile(path.join(process.env.DIR_ACERVO_DATOS, 'manifiesto.json'), 'utf8'));
+assert.equal(manifiesto.origen, 'exclusivamente-sintetico', 'Seed sin procedencia sintética acreditada');
+assert.deepEqual(manifiesto.conteos, {mendoza:2,saij:4,scba:2,csjn:2});
+for (const nombre of manifiesto.archivos) {
+  const { gunzipSync } = await import('node:zlib');
+  const contenido = gunzipSync(await readFile(path.join(process.env.DIR_ACERVO_DATOS, nombre))).toString('utf8');
+  for (const linea of contenido.split('\\n').filter(Boolean)) {
+    const r = JSON.parse(linea);
+    assert.match(r.id, /^preview_sintetico_(mendoza|saij|scba|csjn)_[12]$/);
+    assert.equal(r.tipo, 'sintetico');
+    assert.ok(!r.linkFicha && !r.linkFallo);
+  }
+}
 try {
   const { prepararAcervo, buscarPagina, acervoCubre } = await import('../lib/acervo.js');
   const inicio = performance.now();
