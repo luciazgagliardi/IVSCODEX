@@ -19,7 +19,9 @@ for (const nombre of manifiesto.archivos) {
   for (const linea of contenido.split('\n').filter(Boolean)) {
     const r = JSON.parse(linea);
     assert.match(r.id, /^preview_sintetico_(mendoza|saij|scba|csjn)_[12]$/);
-    assert.equal(r.tipo, 'sintetico');
+    // El índice SAIJ solo expone tipos jurisprudenciales (fallo/sumario).
+    // La naturaleza ficticia se acredita por el manifiesto, ID y ausencia de enlaces.
+    assert.equal(r.tipo, r.fuente === 'saij' ? 'fallo' : 'sintetico');
     assert.ok(!r.linkFicha && !r.linkFallo);
   }
 }
