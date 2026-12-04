@@ -23,7 +23,7 @@ for (const fuente of fuentes) {
     expediente: `TEST-${fuente}-${i + 1}`,
     sumario: `Documento sintético de prueba sobre ${tema}. No representa jurisprudencia ni una sentencia real.`,
     voces: [tema],
-    tipo: 'sintetico'
+    tipo: fuente === 'saij' ? 'fallo' : 'sintetico'
   }));
   conteos[fuente] = registros.length;
   const nombre = `${fuente}-001.jsonl.gz`;
@@ -40,7 +40,7 @@ const csjn = temas.map((tema, i) => ({
   tribunal: 'Tribunal ficticio (dato de prueba)',
   fecha: '2020-01-01', expediente: `TEST-CSJN-${i + 1}`,
   sumario: `Documento sintético de prueba sobre ${tema}. No representa jurisprudencia ni una sentencia real.`,
-  voces: [tema], tipo: 'sintetico'
+  voces: [tema], tipo: 'fallo'
 }));
 const saij = 'saij-001.jsonl.gz';
 const anteriores = zlib.gunzipSync(await fs.readFile(path.join(destino, saij))).toString('utf8');
