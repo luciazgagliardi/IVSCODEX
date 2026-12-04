@@ -2,7 +2,7 @@ name: Preparar paquete Azure Preview 2.0 (sin desplegar)
 
 on:
   push:
-    branches: [development/ivscodex-2.0-azure-preview]
+    branches: [development/ivscodex-2.0-azure-preview, development/ivscodex-2-preview-synthetic-seed]
 
 permissions:
   contents: read
@@ -56,8 +56,8 @@ jobs:
                   assert "iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net" not in page.read_text(), page
           PY
           node --check "$STAGE/frontend/script.js"
-          # Construir un acervo inicial SOLO con respaldos versionados, sin red ni rama acervo.
-          env -u DIR_ACERVO_BASE DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/armarAcervo.mjs"
+          # Generar exclusivamente fixtures sintéticos, sin respaldos ni cosechas.
+          env -u DIR_ACERVO_BASE DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/crearPreviewSeedSintetico.mjs"
           node "$STAGE/backend/scripts/verificarPreviewSeed.mjs"
           cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
           rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
