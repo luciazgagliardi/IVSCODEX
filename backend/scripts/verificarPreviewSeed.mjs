@@ -16,7 +16,7 @@ assert.deepEqual(manifiesto.conteos, {mendoza:2,saij:4,scba:2,csjn:2});
 for (const nombre of manifiesto.archivos) {
   const { gunzipSync } = await import('node:zlib');
   const contenido = gunzipSync(await readFile(path.join(process.env.DIR_ACERVO_DATOS, nombre))).toString('utf8');
-  for (const linea of contenido.split('\\n').filter(Boolean)) {
+  for (const linea of contenido.split('\n').filter(Boolean)) {
     const r = JSON.parse(linea);
     assert.match(r.id, /^preview_sintetico_(mendoza|saij|scba|csjn)_[12]$/);
     assert.equal(r.tipo, 'sintetico');
