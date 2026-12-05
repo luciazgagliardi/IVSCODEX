@@ -32,6 +32,10 @@ jobs:
           mkdir -p "$STAGE"
           # Solo archivos versionados del commit; nunca traer la rama acervo.
           git archive HEAD backend frontend | tar -x -C "$STAGE"
+          # Los respaldos históricos están versionados en backend/respaldo:
+          # nunca deben formar parte del artefacto, aunque el seed sea sintético.
+          rm -rf "$STAGE/backend/respaldo"
+          test ! -e "$STAGE/backend/respaldo" || { echo "Respaldo histórico presente"; exit 1; }
           for path in backend/usuarios backend/indice backend/cache backend/ocr-cache backend/acervo-datos backend/.env; do
             test ! -e "$STAGE/$path" || { echo "Datos de runtime no permitidos: $path"; exit 1; }
           done
