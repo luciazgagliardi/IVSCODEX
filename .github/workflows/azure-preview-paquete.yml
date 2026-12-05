@@ -27,7 +27,16 @@ jobs:
         working-directory: backend
         run: |
           npm ci
-          npm test
+          # Los tests de respaldo requieren el acervo excluido del checkout.
+          # Ejecutar todas las demás pruebas sin silenciar fallos reales.
+          mapfile -t pruebas < <(find test -type f -name '*.prueba.js' \
+            ! -name 'cosechaJuristeca.prueba.js' \
+            ! -name 'cosechaListasMendoza.prueba.js' \
+            ! -name 'cosechaScba.prueba.js' \
+            ! -name 'mendozaOficial.prueba.js' \
+            ! -name 'respaldo.prueba.js' | LC_ALL=C sort)
+          test "${#pruebas[@]}" -gt 0
+          node --test "${pruebas[@]}"
           node --check preview-start.mjs
       - name: Crear paquete independiente
         shell: bash
