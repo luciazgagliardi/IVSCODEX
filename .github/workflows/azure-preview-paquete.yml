@@ -15,6 +15,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # Checkout no-cone: el respaldo productivo no entra al workspace.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/backend/respaldo/
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -31,7 +36,10 @@ jobs:
           STAGE="$RUNNER_TEMP/ivs-preview"
           mkdir -p "$STAGE"
           # Solo archivos versionados del commit; nunca traer la rama acervo.
-          git archive HEAD backend frontend | tar -x -C "$STAGE"
+          # El sparse checkout excluye respaldo ANTES de empaquetar.
+          test ! -e backend/respaldo || { echo 'Checkout incluyó backend/respaldo'; exit 1; }
+          cp -a backend frontend "$STAGE/"
+          test ! -e "$STAGE/backend/respaldo" || { echo 'Paquete incluyó backend/respaldo'; exit 1; }
           for path in backend/usuarios backend/indice backend/cache backend/ocr-cache backend/acervo-datos backend/.env; do
             test ! -e "$STAGE/$path" || { echo "Datos de runtime no permitidos: $path"; exit 1; }
           done
