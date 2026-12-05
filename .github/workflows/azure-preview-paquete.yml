@@ -2,7 +2,7 @@ name: Preparar paquete Azure Preview 2.0 (sin desplegar)
 
 on:
   push:
-    branches: [development/ivscodex-2.0-azure-preview]
+    branches: [development/ivscodex-2.0-azure-preview, development/ivscodex-2.0-preview-no-acervo-checkout]
 
 permissions:
   contents: read
