@@ -20,6 +20,12 @@ jobs:
           sparse-checkout: |
             /*
             !/backend/respaldo/
+            !/backend/acervo-crudo/
+            !/backend/usuarios/
+            !/backend/indice/
+            !/backend/cache/
+            !/backend/ocr-cache/
+            !/backend/acervo-datos/
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -47,7 +53,8 @@ jobs:
           # Solo archivos versionados del commit; nunca traer la rama acervo.
           # El sparse checkout excluye respaldo ANTES de empaquetar.
           test ! -e backend/respaldo || { echo 'Checkout incluyó backend/respaldo'; exit 1; }
-          cp -a backend frontend "$STAGE/"
+          # Copiar solo rutas permitidas: los tests pueden crear cachés efímeras.
+          tar --exclude=backend/respaldo --exclude=backend/acervo-crudo --exclude=backend/usuarios --exclude=backend/indice --exclude=backend/cache --exclude=backend/ocr-cache --exclude=backend/acervo-datos --exclude=backend/.env -cf - backend frontend | tar -xf - -C "$STAGE"
           test ! -e "$STAGE/backend/respaldo" || { echo 'Paquete incluyó backend/respaldo'; exit 1; }
           for path in backend/usuarios backend/indice backend/cache backend/ocr-cache backend/acervo-datos backend/.env; do
             test ! -e "$STAGE/$path" || { echo "Datos de runtime no permitidos: $path"; exit 1; }
@@ -73,8 +80,8 @@ jobs:
                   assert "iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net" not in page.read_text(), page
           PY
           node --check "$STAGE/frontend/script.js"
-          # Construir un acervo inicial SOLO con respaldos versionados, sin red ni rama acervo.
-          env -u DIR_ACERVO_BASE DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/armarAcervo.mjs"
+          # Seed ficticio determinista: nunca leer respaldo, cosechas ni acervo productivo.
+          env -u DIR_ACERVO_BASE DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/crearPreviewSeedSintetico.mjs"
           node "$STAGE/backend/scripts/verificarPreviewSeed.mjs"
           cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
           rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
