@@ -103,6 +103,11 @@ jobs:
           find backend frontend package.json -print | LC_ALL=C sort | zip -q -X "$RUNNER_TEMP/ivscodex-2-preview.zip" -@
           (cd "$RUNNER_TEMP" && sha256sum ivscodex-2-preview.zip > ivscodex-2-preview.sha256 && sha256sum --check ivscodex-2-preview.sha256)
           unzip -tq "$RUNNER_TEMP/ivscodex-2-preview.zip"
+          # Segunda compresión desde el árbol preparado, con orden y tiempos
+          # normalizados. Verifica determinismo del ZIP, no del build completo.
+          find backend frontend package.json -print | LC_ALL=C sort | zip -q -X "$RUNNER_TEMP/ivscodex-2-preview-repetido.zip" -@
+          cmp "$RUNNER_TEMP/ivscodex-2-preview.zip" "$RUNNER_TEMP/ivscodex-2-preview-repetido.zip"
+          echo "ZIP determinista: dos compresiones idénticas del mismo árbol preparado"
       - uses: actions/upload-artifact@v4
         with:
           name: ivscodex-2-azure-preview
