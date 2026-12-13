@@ -2,7 +2,7 @@ name: Preparar paquete Azure Preview 2.0 (sin desplegar)
 
 on:
   push:
-    branches: [development/ivscodex-2.0-azure-preview]
+    branches: [development/ivscodex-2.0-azure-preview, development/ivscodex-2-preview-fixtures-isolated]
 
 permissions:
   contents: read
@@ -32,6 +32,10 @@ jobs:
           mkdir -p "$STAGE"
           # Solo archivos versionados del commit; nunca traer la rama acervo.
           git archive HEAD backend frontend | tar -x -C "$STAGE"
+          # Nunca distribuir respaldos, cosechas, acervo ni datos de ejecución.
+          rm -rf "$STAGE/backend/respaldo" "$STAGE/backend/acervo-crudo" "$STAGE/backend/acervo-datos" "$STAGE/backend/preview-seed"
+          test ! -e "$STAGE/backend/respaldo"
+          test ! -e "$STAGE/backend/acervo-crudo"
           for path in backend/usuarios backend/indice backend/cache backend/ocr-cache backend/acervo-datos backend/.env; do
             test ! -e "$STAGE/$path" || { echo "Datos de runtime no permitidos: $path"; exit 1; }
           done
@@ -56,8 +60,8 @@ jobs:
                   assert "iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net" not in page.read_text(), page
           PY
           node --check "$STAGE/frontend/script.js"
-          # Construir un acervo inicial SOLO con respaldos versionados, sin red ni rama acervo.
-          env -u DIR_ACERVO_BASE DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/armarAcervo.mjs"
+          # Generar exclusivamente fixtures artificiales sin acceder a respaldos.
+          DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/crearPreviewFixtures.mjs"
           node "$STAGE/backend/scripts/verificarPreviewSeed.mjs"
           cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
           rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
@@ -103,6 +107,9 @@ jobs:
           find backend frontend package.json -print | LC_ALL=C sort | zip -q -X "$RUNNER_TEMP/ivscodex-2-preview.zip" -@
           (cd "$RUNNER_TEMP" && sha256sum ivscodex-2-preview.zip > ivscodex-2-preview.sha256 && sha256sum --check ivscodex-2-preview.sha256)
           unzip -tq "$RUNNER_TEMP/ivscodex-2-preview.zip"
+          if unzip -Z1 "$RUNNER_TEMP/ivscodex-2-preview.zip" | grep -E '^backend/(respaldo|acervo-crudo|acervo-datos)/'; then
+            echo 'ZIP contiene datos de origen prohibido'; exit 1
+          fi
           # Segunda compresión desde el árbol preparado, con orden y tiempos
           # normalizados. Verifica determinismo del ZIP, no del build completo.
           find backend frontend package.json -print | LC_ALL=C sort | zip -q -X "$RUNNER_TEMP/ivscodex-2-preview-repetido.zip" -@
