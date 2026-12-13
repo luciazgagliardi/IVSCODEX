@@ -1,4 +1,4 @@
-// Verifica los datos reales empaquetados; no consulta portales ni producción.
+// Verifica exclusivamente fixtures sintéticos; no consulta portales ni producción.
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,6 +11,8 @@ process.env.DIR_INDICE = path.join(tmp, 'indice');
 process.env.DIR_ACERVO_DATOS = fileURLToPath(new URL('../preview-seed/', import.meta.url));
 process.env.ACERVO_COPIA_LOCAL = '0';
 const manifiesto = JSON.parse(await readFile(path.join(process.env.DIR_ACERVO_DATOS, 'manifiesto.json'), 'utf8'));
+assert.equal(manifiesto.naturaleza, 'sintetico-no-juridico', 'La preview no admite datos jurídicos reales');
+assert.equal(manifiesto.generado, '2000-01-01T00:00:00.000Z');
 try {
   const { prepararAcervo, buscarPagina, acervoCubre } = await import('../lib/acervo.js');
   const inicio = performance.now();
