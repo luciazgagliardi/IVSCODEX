@@ -2,7 +2,7 @@ name: Preparar paquete Azure Preview 2.0 (sin desplegar)
 
 on:
   push:
-    branches: [development/ivscodex-2.0-azure-preview, development/ivscodex-2-preview-fixtures-isolated]
+    branches: [development/ivscodex-2.0-azure-preview, development/ivscodex-2-preview-fixtures-isolated, development/ivscodex-2-preview-rebuild-check]
 
 permissions:
   contents: read
@@ -62,7 +62,7 @@ jobs:
           node --check "$STAGE/frontend/script.js"
           # Generar exclusivamente fixtures artificiales sin acceder a respaldos.
           DIR_ACERVO_DATOS="$STAGE/backend/preview-seed" node "$STAGE/backend/scripts/crearPreviewFixtures.mjs"
-          node "$STAGE/backend/scripts/verificarPreviewSeed.mjs"
+          # Reconstruir el seed desde cero en otra ruta y comparar bytes, no solo comprimir dos veces.\n          DIR_ACERVO_DATOS="$STAGE/backend/preview-seed-rebuild" node "$STAGE/backend/scripts/crearPreviewFixtures.mjs"\n          diff -qr "$STAGE/backend/preview-seed" "$STAGE/backend/preview-seed-rebuild"\n          rm -rf "$STAGE/backend/preview-seed-rebuild"\n          node "$STAGE/backend/scripts/verificarPreviewSeed.mjs"
           cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
           rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
           npm --prefix "$STAGE/backend" ci --omit=dev
