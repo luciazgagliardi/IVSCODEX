@@ -1,0 +1,15 @@
+# IVS CODEX: se indexa la plataforma (la página principal). Los borradores de
+# diseño y las versiones viejas quedan fuera del buscador.
+User-agent: *
+Allow: /
+Disallow: /opciones/
+Disallow: /portada-opciones/
+Disallow: /portadas/
+Disallow: /test/
+Disallow: /version-
+Disallow: /catalogo
+Disallow: /clasico
+Disallow: /cuatro-rumbos
+Disallow: /simulador-celu
+
+Sitemap: https://ivscodex.sigillvm.com/sitemap.xml
