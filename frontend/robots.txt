@@ -1,0 +1,21 @@
+# IVS CODEX · https://ivscodex.sigillvm.com/
+#
+# La página que tiene que aparecer en los buscadores es la principal. Lo que se
+# excluye son prototipos y opciones de diseño que también están publicados (algunos
+# con el nombre viejo, «Iuris Et De Iure»): sin esto competían con la principal.
+# La portada (/portada/) no se excluye: Google la necesita para leer la principal.
+
+User-agent: *
+Allow: /
+Disallow: /opciones/
+Disallow: /portadas/
+Disallow: /portada-opciones/
+Disallow: /rumbos/
+Disallow: /test/
+Disallow: /version-
+Disallow: /catalogo
+Disallow: /clasico
+Disallow: /cuatro-rumbos
+Disallow: /simulador-celu
+
+Sitemap: https://ivscodex.sigillvm.com/sitemap.xml

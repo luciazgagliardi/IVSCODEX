@@ -3,9 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>IVS CODEX</title>
-<meta name="description" content="Buscador integrado de repositorios judiciales oficiales y doctrina. Arme la consulta y la plataforma lo lleva a las bases oficiales.">
+<title>IVS CODEX · Buscador de jurisprudencia y doctrina argentina</title>
+<meta name="description" content="IVS CODEX: buscador integrado de jurisprudencia argentina. Más de 900.000 fallos y sumarios de 12 bases oficiales de Mendoza, la Nación y todo el país.">
 <meta name="theme-color" content="#1c1f24">
+<!-- Buscadores y redes. La dirección canónica junta en una sola página las variantes
+     que arma la aplicación (?m=todas y demás); Open Graph es lo que muestran LinkedIn,
+     WhatsApp y Facebook al compartir el enlace; los datos estructurados le dicen a
+     Google que «IVS CODEX» (o «IVSCODEX», «Ivs Codex») es el nombre de este sitio. -->
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://ivscodex.sigillvm.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="IVS CODEX">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://ivscodex.sigillvm.com/">
+<meta property="og:title" content="IVS CODEX · Buscador de jurisprudencia y doctrina argentina">
+<meta property="og:description" content="Más de 900.000 fallos y sumarios de 12 bases oficiales de Mendoza, la Nación y todo el país, en una sola búsqueda.">
+<meta property="og:image" content="https://ivscodex.sigillvm.com/ivs-codex-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="IVS CODEX, buscador de jurisprudencia y doctrina argentina">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="IVS CODEX · Buscador de jurisprudencia y doctrina argentina">
+<meta name="twitter:description" content="Más de 900.000 fallos y sumarios de 12 bases oficiales de Mendoza, la Nación y todo el país, en una sola búsqueda.">
+<meta name="twitter:image" content="https://ivscodex.sigillvm.com/ivs-codex-1200x630.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://ivscodex.sigillvm.com/#sitio",
+      "name": "IVS CODEX",
+      "alternateName": ["IVSCODEX", "Ivs Codex"],
+      "url": "https://ivscodex.sigillvm.com/",
+      "inLanguage": "es-AR",
+      "publisher": { "@id": "https://ivscodex.sigillvm.com/#marca" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://ivscodex.sigillvm.com/#marca",
+      "name": "IVS CODEX",
+      "alternateName": ["IVSCODEX", "Ivs Codex"],
+      "url": "https://ivscodex.sigillvm.com/",
+      "logo": "https://ivscodex.sigillvm.com/ivs-codex-logo-512.png"
+    }
+  ]
+}
+</script>
 <script>try{var t=localStorage.getItem("ivs-tema");if(t==="claro"||t==="arena"||t==="salvia"||t==="marino"||t==="negro")document.documentElement.setAttribute("data-tema",t)}catch(e){}</script>
 <!-- Política de contenido: la página solo puede cargar scripts propios, hablar con su
      propio servidor (API), con el backend publicado, con SAIJ y con la API de
@@ -1891,6 +1935,16 @@ mark{border-radius:6px}
      lo que se sumó (el nombre, las bases, el proceso, los principios) va en
      el mismo registro formal. -->
 <section class="entrada" id="entrada" aria-label="Portada de IVS CODEX">
+  <!-- Lo que la portada muestra, escrito también en esta página: la portada vive en un
+       marco y la arma JavaScript, así que sin esto a Google le llegaba solo «IVS CODEX».
+       No agrega nada que no se vea en la portada o en la aplicación; solo lo deja legible
+       para los buscadores y los lectores de pantalla. -->
+  <div class="oculto">
+    <h1>IVS CODEX</h1>
+    <p>Buscador integrado de repositorios judiciales oficiales y doctrina. Más de 900.000 fallos y sumarios. 12 bases oficiales. Mendoza, la Nación y todo el país.</p>
+    <p>Bases: Poder Judicial de Mendoza, Mendoza Legal, Corte Suprema de Justicia de la Nación, Sistema Argentino de Información Jurídica (SAIJ), Tribunal Fiscal de la Nación, Tribunal Superior de Justicia de la Ciudad de Buenos Aires, Suprema Corte de la Provincia de Buenos Aires (JUBA), Corte Suprema de Justicia de Santa Fe, jurisprudencia de Córdoba, Corte Interamericana de Derechos Humanos, Tribunal Europeo de Derechos Humanos (HUDOC) y doctrina jurídica en español.</p>
+    <p>Herramientas: lector de citas, intereses, plazos procesales, despido sin causa, prescripción, glosario latino y numeración de PDF.</p>
+  </div>
   <!-- La portada es una página aparte (portada/index.html) dentro de un marco: así sus estilos no se mezclan con los de la aplicación.
        Sus botones le piden a esta página que abra la sección elegida (ver el mensaje «ivs: abrir» más abajo). -->
   <iframe id="portada-marco" class="portada-marco" src="./portada/index.html?v=20261119-sin-promo" title="Portada de IVS CODEX" loading="eager"></iframe>
