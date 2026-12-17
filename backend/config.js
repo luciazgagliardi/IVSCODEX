@@ -294,6 +294,17 @@ export const DOMINIOS_PERMITIDOS = [
   'jusrionegro.gov.ar',
   'jussantiago.gov.ar',
   'jusbaires.gob.ar',
+  // Sitios oficiales de bases que ya se consultan (sin ellos el Lector no abría
+  // sus documentos ni se podía verificar el pasaje: en Jujuy, de 20 fallos de
+  // Cámara se mostraban 2).
+  'justiciajujuy.gov.ar',
+  'justiciacatamarca.gob.ar',
+  'juschubut.gov.ar',
+  'jussantacruz.gob.ar',
+  'jussantiago.gov.ar',
+  'api.tsj-sc.inteligencialegal.com.ar', // proveedor del buscador del TSJ de Santa Cruz
+  'jurisprudencia-tfn.ar',
+  'jurisprudenciatfn.mecon.gob.ar',
   'tsjbaires.gob.ar',
   'tsjbaires.gov.ar',
 

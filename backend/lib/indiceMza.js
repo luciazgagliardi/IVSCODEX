@@ -52,6 +52,7 @@ import { esperarTurno } from './descargador.js';
 import { paginarFiltrado } from './paginarFiltrado.js';
 import { errores } from './errores.js';
 import { cookieDeSesion } from './sesionMza.js';
+import { enlaceCompletoMza } from './enlacesMza.js';
 
 const HOST = 'wwwjuri.jus.mendoza.gov.ar';
 const URL_CONSULTA = `https://${HOST}/bib/jurisprudencia/funciones/consultar.php`;
@@ -188,8 +189,8 @@ function parsearFichas(html) {
       fecha: sinEtiqueta(texto('.fecha')),
       tribunal: sinEtiqueta(texto('.trib')),
       magistrados: sinEtiqueta(texto('.juez')),
-      linkFicha: ficha.querySelector('.enlace_Salir')?.href || null,
-      linkFallo: ficha.querySelector('a.linkfallo')?.href || null,
+      linkFicha: enlaceCompletoMza(ficha.querySelector('.enlace_Salir')?.getAttribute('href') || null),
+      linkFallo: enlaceCompletoMza(ficha.querySelector('a.linkfallo')?.getAttribute('href') || null),
     });
   });
 

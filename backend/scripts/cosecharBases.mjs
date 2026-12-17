@@ -63,6 +63,12 @@ async function guardar(base, mapa) {
   const destino = path.join(DIR, `${base}.json.gz`);
   await fs.writeFile(`${destino}.tmp`, zlib.gzipSync(JSON.stringify({ fuente: base, generado: hoy(), registros: [...mapa.values()] })));
   await fs.rename(`${destino}.tmp`, destino);
+  // en el servidor: también a cosechas/<base>.jsonl, que la copia suma al arrancar (lib/acervo.js, sumarCosechasNuevas)
+  if (process.env.COSECHAS) {
+    const jsonl = path.join(process.env.COSECHAS, `${base}.jsonl`);
+    await fs.writeFile(`${jsonl}.tmp`, [...mapa.values()].map((r) => JSON.stringify({ ...r, fuente: base })).join('\n') + '\n');
+    await fs.rename(`${jsonl}.tmp`, jsonl);
+  }
 }
 
 async function cosechar(base) {

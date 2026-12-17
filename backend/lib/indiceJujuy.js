@@ -107,6 +107,34 @@ async function pedir(cuerpo, pagina, limite) {
   }
 }
 
+/** El id de un documento a partir del enlace del visor (/public/documento-sentencia?id=N), o null. */
+export function idVisorJujuy(url) {
+  const m = /^https?:\/\/jurisprudencia\.justiciajujuy\.gov\.ar\/public\/documento-sentencia\?(?:.*&)?id=(\d+)/i.exec(String(url || ''));
+  return m ? m[1] : null;
+}
+
+/**
+ * El texto completo de una sentencia. El visor es Angular (traerlo no da
+ * texto), pero la página lo pide a su API pública, sin sesión:
+ *   GET /endpoints/jurisprudencia/documentos/documento-sentencia/<id>
+ *   → {id_documento, organo, tipo_documento, fecha, tesauros, sumario, texto(HTML), …}
+ * Verificado en vivo el 04/12/2026 (id 534951: 36 KB con el fallo entero).
+ */
+export async function documentoJujuy(id) {
+  await esperarTurno(HOST);
+  const r = await fetch(`${ORIGEN_JUJUY}/endpoints/jurisprudencia/documentos/documento-sentencia/${encodeURIComponent(id)}`, {
+    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', Referer: `${ORIGEN_JUJUY}/public/documento-sentencia?id=${id}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!r.ok) throw errores.indiceFuenteFalla('jujuy', `respuesta ${r.status}`);
+  const d = await r.json();
+  const parrafos = (html) => String(html || '').replace(/<\/(p|div|li|h\d)>/gi, '\n\n').split(/\n\n/).map(textoPlano).filter(Boolean).join('\n\n');
+  const texto = parrafos(d?.texto) || parrafos(d?.sumario);
+  if (!texto) throw errores.indiceFuenteFalla('jujuy', 'el documento no tiene texto');
+  const expte = [d.serie, d.numero_expediente].filter(Boolean).join('-') + (d.anio ? `/${d.anio}` : '');
+  return { texto, titulo: [d.tipo_documento, expte && `Expte. ${expte}`].filter(Boolean).join(' · '), fecha: fechaDe(d.fecha), tribunal: String(d.organo || '').trim() };
+}
+
 /** Misma forma de entrada y salida que los demás clientes (ver lib/fuentes.js). */
 export async function buscarJujuy({ q, modo = 'todas', excluir = '', pagina = 1, porPagina = 20, desde = null, anioDesde = null, anioHasta = null }) {
   const cuerpo = cuerpoConsulta(q, modo);

@@ -163,6 +163,8 @@ const ESPERA_PROPIA = {
   'juristeca.jusbaires.gob.ar': 400,
   'wwwjuri.jus.mendoza.gov.ar': 600,
   'www.saij.gob.ar': 600,
+  // los pasajes de SAIJ que se leen de fondo (ver lib/textoSaij.js): un carril propio, un poco más espaciado
+  'www.saij.gob.ar#pasajes': 800,
 };
 
 export async function esperarTurno(host) {

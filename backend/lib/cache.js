@@ -35,9 +35,22 @@ export async function leerCache(url) {
     const dato = JSON.parse(crudo);
     const vencimiento = (dato.guardadoEn || 0) + CACHE_HORAS * 3600 * 1000;
     if (Date.now() > vencimiento) return null;
+    // textos de HTML guardados antes de que el extractor tomara lo que va dentro
+    // de <span>, <b> o <a> (perdían partes de los considerandos): se vuelven a leer
+    if (dato.metodo === 'limpieza-propia' && (dato.vHtml || 0) < 2) return null;
     return dato;
   } catch {
     return null; // no existe, esta corrupta o no se puede leer: da igual
+  }
+}
+
+/** La entrada aunque esté vencida: el respaldo cuando la fuente no contesta. */
+export async function leerCacheAunVencido(url) {
+  try {
+    await asegurarCarpeta();
+    return JSON.parse(await fs.readFile(archivoDe(url), 'utf8'));
+  } catch {
+    return null;
   }
 }
 
@@ -48,7 +61,7 @@ export async function escribirCache(url, dato) {
     await asegurarCarpeta();
     await fs.writeFile(
       archivoDe(url),
-      JSON.stringify({ ...dato, guardadoEn: Date.now() }),
+      JSON.stringify({ ...dato, vHtml: 2, guardadoEn: Date.now() }),
       'utf8'
     );
   } catch (e) {

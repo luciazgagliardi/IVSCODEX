@@ -135,6 +135,7 @@ export async function prepararAcervo({ esperar = false } = {}) {
           }
           completarAnios();
           await sumarIndiceGuardado();
+          await sumarCosechasNuevas();
         } finally { await liberar(); }
       }
       if (esquema === ESQUEMA_V && (!man || man.version === estado.version)) copiarParaLeer();
@@ -333,6 +334,53 @@ async function volverASumarCosechas() {
     db.exec('COMMIT');
   }
 }
+/*
+ * Al arrancar con la misma versión de la copia: lo que dejaron las cosechas
+ * (cosechas/*.jsonl, ver scripts/cosecharJujuy.mjs y cosecharSantiago.mjs) y
+ * todavía no está en la base. Sólo los renglones nuevos, de a 1000 y cediendo
+ * el turno, así un reinicio no reescribe lo que ya se sumó.
+ */
+async function sumarCosechasNuevas() {
+  let archivos = [];
+  try { archivos = (await fsp.readdir(DIR_COSECHAS)).filter((a) => a.endsWith('.jsonl')); } catch { return; }
+  const esta = db.prepare('SELECT 1 FROM fallos WHERE id = ?');
+  let total = 0;
+  for (const a of archivos) {
+    const entrada = readline.createInterface({ input: fs.createReadStream(path.join(DIR_COSECHAS, a)), crlfDelay: Infinity });
+    let tanda = [];
+    const volcar = async () => {
+      if (!tanda.length) return;
+      db.exec('BEGIN');
+      try { for (const r of tanda) if (poner(r)) total++; db.exec('COMMIT'); }
+      catch (e) { db.exec('ROLLBACK'); console.warn('[acervo] cosechas:', e.message); }
+      tanda = [];
+      await new Promise((ok) => setImmediate(ok));
+    };
+    for await (const l of entrada) {
+      if (!l) continue;
+      let r; try { r = JSON.parse(l); } catch { continue; }
+      if (!r?.id || !r.fuente || esta.get(r.id)) continue;
+      tanda.push(r);
+      if (tanda.length >= 1000) await volcar();
+    }
+    await volcar();
+  }
+  if (total) console.log(`[acervo] cosechas: ${total} documentos nuevos sumados a la copia`);
+  recontar();
+}
+/* Cuántos hay de cada base, contados en la base misma. El conteo guardado es el de la última importación:
+   sin esto, lo cosechado después (Jujuy, Santiago del Estero) no figuraba, y una base que no figura no se busca en la copia. */
+function recontar() {
+  try {
+    const conteos = Object.fromEntries(db.prepare('SELECT fuente, count(*) AS n FROM fallos GROUP BY fuente').all()
+      .filter((f) => f.fuente).map((f) => [f.fuente, Number(f.n)]));
+    // como al importar (lib/acervoImportar.js): la Corte Suprema suma sus fallos de SAIJ
+    const corte = Number(db.prepare('SELECT count(*) AS n FROM fallos WHERE corte = 1').get()?.n || 0);
+    if (corte) conteos.csjn = (conteos.csjn || 0) + corte;
+    estado.conteos = conteos;
+    db.prepare('INSERT OR REPLACE INTO meta(clave, valor) VALUES(?, ?)').run('conteos', JSON.stringify(conteos));
+  } catch (e) { console.warn('[acervo] recontar:', e.message); }
+}
 /* Los años que no se leyeron al importar (fechas «dd/mm/aaaa - Sentencia»): sin año, el filtro de años no los encuentra. */
 function completarAnios() {
   try {
@@ -452,6 +500,10 @@ export function idsConTexto(fuente) {
 export function acervoTiene(fuente) { return Boolean(db && estado.activo && estado.conteos[fuente]); }
 
 import { consultaFts, paginaEn, PROVINCIA_DE_BASE, ESQUEMA, ESQUEMA_V, anioDe, ftsConMagistrados } from './acervoConsulta.js';
+import { enlaceCompletoMza } from './enlacesMza.js';
+/** Los enlaces relativos que quedaron del listado de Mendoza, completos (ver lib/enlacesMza.js). */
+const enlaceCompleto = (l) => (l && !/^https?:\/\//i.test(l) ? enlaceCompletoMza(l) : l);
+
 export { consultaFts, anioDe };
 
 /**
@@ -507,7 +559,7 @@ export function buscarEnAcervo(fuente, q, { modo = 'todas', excluir = '', anioDe
     });
     return unicos.map((f) => {
       const r = { id: f.id, caratula: f.caratula, tribunal: f.tribunal, fecha: f.fecha, expediente: f.expediente, sumario: f.sumario,
-        voces: f.voces ? f.voces.split(' · ') : undefined, magistrados: f.magistrados, materia: f.materia, linkFicha: f.linkFicha, linkFallo: f.linkFallo, tipo: f.tipo,
+        voces: f.voces ? f.voces.split(' · ') : undefined, magistrados: f.magistrados, materia: f.materia, linkFicha: enlaceCompleto(f.linkFicha), linkFallo: enlaceCompleto(f.linkFallo), tipo: f.tipo,
         ...(priorizaFallos && f.tipo === 'sumario' ? { esSumarioRespaldo: true } : {}),
         ...(f.tipo === 'fallo' && f.sumario ? { tipoExtracto: 'Sumario asociado; no es el texto íntegro del fallo' } : {}),
         desdeAcervo: true };

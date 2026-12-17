@@ -24,8 +24,9 @@
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { USER_AGENT, TIMEOUT_MS } from '../config.js';
 import { esperarTurno } from './descargador.js';
-import { leerCache, escribirCache } from './cache.js';
+import { leerCache, leerCacheAunVencido, escribirCache } from './cache.js';
 import { errores } from './errores.js';
+import { fichaSaij } from './textoSaij.js';
 
 const HOST = 'servicios.infoleg.gob.ar';
 const HOST_LEYES = 'https://leyes-ar.com';
@@ -117,10 +118,10 @@ export const NORMAS = [
 
   /* Provinciales: no están en InfoLeg y Mendoza y Buenos Aires no publican sus textos artículo por artículo
      en HTML. Se traen de leyes-ar.com, que sí lo hace, y se dice en el aviso que es una copia no oficial. */
-  { clave: 'cmza', nombre: 'Constitución de la Provincia de Mendoza', sigla: 'Const. Mendoza', porArticulo: `${HOST_LEYES}/constitucion_mendoza` },
-  { clave: 'cpba', nombre: 'Constitución de la Provincia de Buenos Aires', sigla: 'Const. Buenos Aires', porArticulo: `${HOST_LEYES}/constitucion_buenos_aires` },
-  { clave: 'cpccyt-mza', nombre: 'Código Procesal Civil, Comercial y Tributario de Mendoza (ley 9.001)', sigla: 'CPCCyT', porArticulo: `${HOST_LEYES}/codigo_procesal_civil_comercial_y_tributario_mendoza` },
-  { clave: 'ley9131', nombre: 'Aranceles de Abogados y Procuradores de Mendoza (ley 9.131)', sigla: 'Ley 9.131', porArticulo: `${HOST_LEYES}/regulan_aranceles_de_abogados_y_procuradores_mendoza` },
+  { clave: 'cmza', nombre: 'Constitución de la Provincia de Mendoza', sigla: 'Const. Mendoza', saij: '123456789-0abc-defg-000-0000mvorpyel', porArticulo: `${HOST_LEYES}/constitucion_mendoza` },
+  { clave: 'cpba', nombre: 'Constitución de la Provincia de Buenos Aires', sigla: 'Const. Buenos Aires', saij: '123456789-0abc-defg-000-0001bvorpyel', porArticulo: `${HOST_LEYES}/constitucion_buenos_aires` },
+  { clave: 'cpccyt-mza', nombre: 'Código Procesal Civil, Comercial y Tributario de Mendoza (ley 9.001)', sigla: 'CPCCyT', saij: '123456789-0abc-defg-100-9000mvorpyel', porArticulo: `${HOST_LEYES}/codigo_procesal_civil_comercial_y_tributario_mendoza` },
+  { clave: 'ley9131', nombre: 'Aranceles de Abogados y Procuradores de Mendoza (ley 9.131)', sigla: 'Ley 9.131', saij: '123456789-0abc-defg-131-9000mvorpyel', porArticulo: `${HOST_LEYES}/regulan_aranceles_de_abogados_y_procuradores_mendoza` },
 ];
 
 export function normaPorClave(clave) {
@@ -151,6 +152,9 @@ async function textoDeNorma(norma) {
     const buffer = Buffer.from(await resp.arrayBuffer());
     crudo = new TextDecoder('latin1').decode(buffer);
   } catch (e) {
+    // InfoLeg no contestó: sirve la última copia guardada, aunque tenga más de un día
+    const vieja = await leerCacheAunVencido(norma.url);
+    if (vieja?.texto) return vieja.texto;
     if (e?.name === 'AbortError') throw errores.tiempoAgotado(TIMEOUT_MS);
     if (e?.codigo) throw e;
     throw errores.indiceFuenteFalla('infoleg', e?.cause?.message || e?.message);
@@ -167,6 +171,29 @@ async function textoDeNorma(norma) {
 
   await escribirCache(norma.url, { texto });
   return texto;
+}
+
+/**
+ * Al arrancar el servidor, deja guardadas en disco todas las normas que se
+ * consultan por artículo, de a una y con la pausa de cortesía: así el primer
+ * artículo que alguien toca sale al instante y no depende de que InfoLeg
+ * conteste en ese momento. Las que ya están guardadas no se vuelven a pedir.
+ */
+export async function precargarNormas() {
+  let bajadas = 0;
+  for (const norma of NORMAS) {
+    if (norma.saij) { await articuloDeSaij(norma, '1').catch(() => {}); continue; }
+    if (norma.porArticulo) continue;
+    try {
+      const guardado = await leerCache(norma.url);
+      if (guardado?.texto) continue;
+      await textoDeNorma(norma);
+      bajadas++;
+    } catch (e) {
+      console.warn(`[legislacion] ${norma.clave}: ${e?.message || e}`);
+    }
+  }
+  if (bajadas) console.log(`[legislacion] ${bajadas} normas guardadas para consultar por artículo`);
 }
 
 /**
@@ -220,6 +247,11 @@ export async function articuloDe(clave, numero) {
   if (!norma) throw errores.normaDesconocida(clave);
   const num = String(numero || '').trim();
   if (!/^\d{1,4}(\s*(bis|ter|quater))?$/i.test(num)) throw errores.articuloInvalido(num);
+  if (norma.saij) {
+    // las leyes de Mendoza y Buenos Aires, de SAIJ (oficial, le contesta al servidor); la copia de leyes-ar, de respaldo
+    try { return await articuloDeSaij(norma, num); }
+    catch (e) { if (e?.codigo === 'ARTICULO_NO_ENCONTRADO' || !norma.porArticulo) throw e; }
+  }
   if (norma.porArticulo) return articuloDePagina(norma, num);
 
   const texto = await textoDeNorma(norma);
@@ -282,27 +314,78 @@ export function rubricaDe(textoArticulo) {
  * Las normas provinciales: cada artículo es una página (leyes-ar.com/<norma>/<n>.htm) con su texto en
  * <div id="statya"> y la vigencia en <div id="law_valid">. No es una fuente oficial, y el aviso lo dice.
  */
+/**
+ * Un artículo de una norma de SAIJ. La ficha de la norma (view-document) trae
+ * cada artículo por separado en content.segmento[].articulo[] (con secciones
+ * anidadas), con el texto oficial y sus modificaciones. Se guarda en disco la
+ * norma entera, artículo por artículo.
+ */
+const limpiarSaij = (t) => String(t || '').replace(/\[\[\/?p\]\]/g, '\n').replace(/\[\[[^\]]*\]\]/g, ' ')
+  .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+function articulosDeSegmentos(nodo, out = {}) {
+  if (Array.isArray(nodo)) { for (const x of nodo) articulosDeSegmentos(x, out); return out; }
+  if (!nodo || typeof nodo !== 'object') return out;
+  for (const a of [].concat(nodo.articulo || [])) {
+    const n = String(a?.['numero-articulo'] ?? '').trim().toLowerCase();
+    if (n && a.texto && !out[n]) out[n] = limpiarSaij(a.texto);
+  }
+  for (const k of Object.keys(nodo)) if (k !== 'articulo' && typeof nodo[k] === 'object') articulosDeSegmentos(nodo[k], out);
+  return out;
+}
+async function articuloDeSaij(norma, num) {
+  const url = `https://www.saij.gob.ar/view-document?guid=${norma.saij}`;
+  let datos = await leerCache(url);
+  if (!datos?.articulos) {
+    try {
+      const { c } = await fichaSaij(norma.saij);
+      // los códigos traen los artículos por secciones (segmento); las leyes cortas, sueltos (articulo)
+      const articulos = articulosDeSegmentos({ articulo: c.articulo, segmento: c.segmento });
+      if (!Object.keys(articulos).length) throw errores.indiceFuenteFalla('saij', 'la norma no trae artículos');
+      datos = { articulos, estado: c.estado || '' };
+      await escribirCache(url, datos);
+    } catch (e) {
+      const vieja = await leerCacheAunVencido(url);
+      if (!vieja?.articulos) throw e;
+      datos = vieja;
+    }
+  }
+  const clave = String(num).toLowerCase().replace(/\s+/g, ' ');
+  const texto = datos.articulos[clave] || datos.articulos[clave.replace(/\s+/g, '')];
+  if (!texto) throw errores.articuloNoEncontrado(num, norma.nombre);
+  return {
+    norma: norma.nombre, sigla: norma.sigla, articulo: num,
+    texto: texto.length > MAX_ARTICULO ? texto.slice(0, MAX_ARTICULO) : texto,
+    rubrica: rubricaDe(texto), truncado: texto.length > MAX_ARTICULO,
+    aviso: norma.aviso || null,
+    url: `https://www.saij.gob.ar/${norma.saij}`,
+  };
+}
+
 async function articuloDePagina(norma, num) {
   const url = `${norma.porArticulo}/${encodeURIComponent(num.toLowerCase().replace(/\s+/g, ' '))}.htm`;
   const host = new URL(url).hostname;
   let datos = await leerCache(url);
+  let crudo = null;
   if (!datos || !datos.texto) {
     await esperarTurno(host);
     const control = new AbortController();
     const reloj = setTimeout(() => control.abort(), TIMEOUT_MS);
-    let crudo;
     try {
       const resp = await fetch(url, { signal: control.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,*/*;q=0.8' } });
       if (resp.status === 404) throw errores.articuloNoEncontrado(num, norma.nombre);
       if (!resp.ok) throw errores.indiceFuenteFalla('leyes-ar', `respuesta ${resp.status}`);
       crudo = await resp.text();
     } catch (e) {
-      if (e?.name === 'AbortError') throw errores.tiempoAgotado(TIMEOUT_MS);
-      if (e?.codigo) throw e;
-      throw errores.indiceFuenteFalla('leyes-ar', e?.cause?.message || e?.message);
+      const vieja = e?.codigo === 'ARTICULO_NO_ENCONTRADO' ? null : await leerCacheAunVencido(url);
+      if (vieja?.texto) { crudo = null; datos = vieja; }
+      else if (e?.name === 'AbortError') throw errores.tiempoAgotado(TIMEOUT_MS);
+      else if (e?.codigo) throw e;
+      else throw errores.indiceFuenteFalla('leyes-ar', e?.cause?.message || e?.message);
     } finally {
       clearTimeout(reloj);
     }
+  }
+  if (!datos || !datos.texto) {
     const consolaMuda = new VirtualConsole();
     consolaMuda.on('jsdomError', () => {});
     const dom = new JSDOM(crudo, { virtualConsole: consolaMuda });

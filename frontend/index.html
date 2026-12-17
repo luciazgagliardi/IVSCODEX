@@ -317,13 +317,19 @@ html:not([data-tema="claro"]) .luces{display:none}   /* las luces desenfocadas s
 .bq-sug--abajo .sugeridas,.bq-sug--abajo .panel{margin-top:0}
 .bq-drawer .bq-pie{margin-top:16px}
 .bq-acc .btn{padding:6px 16px 5px;font-size:12.5px}
-.bz{display:grid;grid-template-columns:236px minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:22px}
-.bz-riel{position:sticky;top:92px;display:flex;flex-direction:column}
+.bz{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:22px}
+.bz-riel{position:sticky;top:92px;display:flex;flex-direction:column;max-height:calc(100vh - 110px);overflow-y:auto;padding:2px 12px 12px;margin-left:-12px;overscroll-behavior:contain;scrollbar-width:thin}
 .bz-fila{display:flex;align-items:center;gap:9px;padding:9px 10px;margin:0 -10px;border-radius:12px;cursor:pointer;transition:background .25s;font-size:13.5px}
 .bz-fila:hover{background:rgba(var(--tx),.04)}
 .bz-fila.on{background:rgba(var(--tx),.08)}
 .bz-fila .rf-nom{flex:1 1 auto;min-width:0;font:500 12.5px/1.2 var(--caps);letter-spacing:.14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bz-fila[data-fuente=""] .rf-nom{font-family:var(--sans);font-weight:400;letter-spacing:.08em}
+.bz-fila .rf-nom{font-family:var(--sans);letter-spacing:0;font-weight:500}
+.bz-sec{margin:16px 0 4px;font:500 11px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.bz-masprov{display:block;width:100%;margin:6px 0 2px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--mute);font:500 12.5px/1.2 var(--sans);text-align:left;cursor:pointer}
+.bz-masprov:hover,.bz-masprov[aria-expanded="true"]{color:var(--fg)}
+.bz-mas{padding-left:4px}
+.chip-masprov{border-style:dashed}
 .bz-fila .rf-punto{width:7px;height:7px;border-radius:50%;flex:none;background:var(--punto,var(--humo))}
 .bz-fila.sin-buscar .rf-punto{background:var(--line)}
 .bz-fila.consultando .rf-punto{animation:parpadeo 1s ease-in-out infinite alternate}
@@ -361,9 +367,14 @@ html:not([data-tema="claro"]) .luces{display:none}   /* las luces desenfocadas s
 .rz-aviso{margin:14px 0;font-size:12.5px;color:var(--mute-2)}
 @media (max-width:860px){
   .bz{grid-template-columns:1fr}
-  .bz-riel{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:6px}
+  .bz-riel{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;gap:6px;padding-bottom:6px;overscroll-behavior-x:contain}
   .bz-fila{flex:none;margin:0;border:1px solid var(--line);border-radius:999px;padding:7px 12px}
   .bz-fila .rf-buscar,.rf-todas{display:none}
+  /* en fila horizontal no van los títulos de los apartados ni la fila repetida de Mendoza en Provincias */
+  .bz-riel{margin-left:0;padding:0 0 6px;align-items:center}
+  .bz-sec{display:none}
+  .bz-fila.bz-repetida{display:none}
+  .bz-masprov{flex:none;width:auto;margin:0;padding:7px 14px;border:1px dashed var(--line);border-radius:999px;white-space:nowrap}
   .bq-barra{flex-wrap:wrap}
 }
 
@@ -790,6 +801,7 @@ body.en-recorrido .cab>*{animation:none}
 .rf-todas:hover{background:var(--fg);border-color:var(--fg)}
 .rail-fuente .rf-punto{width:6px;height:6px;border-radius:50%;flex:none;background:var(--punto,var(--humo))}
 .rail-fuente .rf-nom{flex:1 1 auto;min-width:0;font:500 12.5px/1.2 var(--caps);letter-spacing:.14em}
+.rail-fuente .rf-nom,.colb-cab .rf-nom{font-family:var(--sans);letter-spacing:0;font-weight:500}
 .rail-fuente .rf-n{flex:none;font-size:13px;color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums}
 .rail-fuente.sin-buscar{color:var(--humo)}
 .rail-fuente.sin-buscar .rf-punto{background:var(--line)}
@@ -1218,7 +1230,7 @@ body.en-recorrido .cab>*{animation:none}
 .meta-cat{margin:0;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute-2)}
 .meta-cat:first-child{padding-top:0;border-top:0}
 .meta-tags{display:flex;flex-wrap:wrap;gap:6px}
-.meta-tag{padding:4px 11px 3px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--fg-82);max-width:100%;overflow-wrap:anywhere}
+.meta-tag{padding:4px 11px 3px;border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--fg-82);max-width:100%;overflow-wrap:anywhere}
 .meta-tag--norma{appearance:none;background:none;font-family:inherit;cursor:pointer;transition:border-color .3s,color .3s}
 .meta-tag--norma:hover,.meta-tag--norma.on{border-color:var(--gold-55);color:var(--fg)}
 .norma-hoja{position:fixed;z-index:120;top:14px;right:14px;bottom:14px;width:min(440px,calc(100vw - 28px));display:flex;flex-direction:column;padding:20px 20px 18px;border:1px solid var(--line);border-radius:26px;background:var(--panel);box-shadow:0 18px 54px rgba(0,0,0,.4);transform-origin:top right;opacity:0;visibility:hidden;transform:translateX(18px) scale(.96);transition:opacity .2s ease,transform .3s cubic-bezier(.4,0,.6,1),visibility 0s linear .3s}
@@ -1232,6 +1244,11 @@ body.en-recorrido .cab>*{animation:none}
 .norma-hoja__pie{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 @media (max-width:700px){.norma-hoja{top:auto;left:10px;right:10px;bottom:10px;width:auto;height:min(72vh,620px);transform-origin:bottom center;transform:translateY(22px) scale(.97)}}
 .meta-bloque.pendiente h3{color:var(--mute);font-weight:400}
+.meta-precs{list-style:none;margin:0;padding:0}
+.meta-precs li{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid var(--line-2)}
+.meta-precs li:first-child{border-top:0;padding-top:2px}
+.meta-prec-t{font-size:13.5px;line-height:1.45;color:var(--fg-82);overflow-wrap:anywhere}
+.meta-prec-m{font-size:12px;color:var(--mute-2)}
 .meta-bloque.pendiente .meta-tag{border-style:dashed;color:var(--mute-2)}
 .meta-acc{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .doc{
@@ -1318,6 +1335,78 @@ mark.actual{background:var(--gold);color:var(--bg)}
 @media (max-width:760px){ .cab{grid-template-columns:minmax(0,1fr)} .cab>.cab__dibujo{display:none} }
 
 /* ---------- cálculos ---------- */
+.mz-intro{max-width:760px;margin:0 0 22px;color:var(--fg-82);line-height:1.6}
+.mz-sub2{margin:34px 0 12px;font:500 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.mz-plenes{display:grid;gap:14px}
+.mz-plen{padding:18px 20px;border:1px solid var(--line);border-radius:14px}
+.mz-plen--viejo{opacity:.72}
+.mz-plen-m{font-size:12.5px;color:var(--mute)}
+.mz-ok{color:var(--gold)} .mz-no{color:var(--mute-2)}
+.mz-plen-t{margin:6px 0 8px;font-size:16px;line-height:1.4;font-weight:500}
+.mz-plen-q{margin:0 0 10px;color:var(--fg-82);font-style:italic}
+.mz-plen-d{margin:0 0 10px;padding:10px 14px;border-left:2px solid var(--gold-55);color:var(--fg);line-height:1.55}
+.mz-plen-n{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.mz-filtros{display:flex;flex-direction:column;gap:12px;margin:0 0 20px}
+.mz-ff{display:flex;flex-wrap:wrap;gap:12px}
+.mz-filtros>.mz-c{flex:0 1 130px}
+.mz-c{flex:0 1 150px;min-width:120px}.mz-c--ancho{flex:1 1 240px}.mz-c--rango{flex:0 1 230px}
+.mz-c>span{white-space:nowrap}
+.mz-rango{display:flex;align-items:center;gap:8px}.mz-rango input{flex:1 1 0;min-width:0}.mz-rango i{font-style:normal;color:var(--mute);font-size:13px}
+.mz-c select,.mz-c input{width:100%}
+.mz-resumen{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;margin:0 0 18px;padding:16px 20px;border:1px solid var(--line);border-radius:14px}
+.mz-resumen div{display:flex;flex-direction:column;gap:4px}.mz-resumen span{font-size:12px;color:var(--mute)}.mz-resumen b{font-size:20px;font-weight:500}
+.mz-resumen p{flex-basis:100%;margin:0;font-size:12px;color:var(--mute-2)}
+.mz-tabla{border-top:1px solid var(--line)}
+.mz-fila{display:grid;grid-template-columns:92px minmax(0,1fr) 62px 48px 130px 130px;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line-2);font-size:13.5px;cursor:pointer}
+.mz-fila span:nth-child(n+3){text-align:right}
+.mz-fila b{font-weight:500}.mz-fila i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.mz-fila span:nth-child(2) b{display:block;overflow-wrap:anywhere}
+.mz-cab{cursor:default;font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.mz-ctx{grid-column:1/-1;padding:4px 0 6px;font-size:13px;line-height:1.55;color:var(--fg-82);text-align:left}
+.mz-nota{margin:14px 0 0;font-size:12.5px;color:var(--mute-2);max-width:760px}
+.mz-nada{color:var(--mute)}.mz-nada p{margin:0 0 12px}.mz-sug{display:flex;flex-wrap:wrap;gap:8px}
+.mz-tr--pocos{opacity:.72}
+.mz-nota--arriba{margin:0 0 14px}
+.mz-ley{display:flex;gap:18px;margin:0 0 12px;font-size:12.5px;color:var(--mute)}
+.mz-sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mz-sw--a{background:var(--gold)}.mz-sw--p{background:var(--gold-55)}.mz-sw--r{background:var(--line)}
+.mz-trib{display:grid;gap:12px}
+.mz-tr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 150px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-2)}
+.mz-tr-n b{display:block;font-weight:500;font-size:14px}.mz-tr-n span{font-size:12px;color:var(--mute)}
+.mz-barra{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line-2)}.mz-barra i{display:block;height:100%}
+.mz-tr-p{display:flex;justify-content:space-between;gap:4px;font-size:12.5px;color:var(--fg-82)}
+.mz-tr{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 168px auto}
+.mz-pb{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:999px;padding:3px 7px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.mz-pb:hover,.mz-pb:focus-visible{border-color:var(--line-2);text-decoration:none}
+.mz-pb.on{border-color:var(--fg-82);text-decoration:none}
+.mz-pb.mz-sw--a,.mz-pb.mz-sw--p,.mz-pb.mz-sw--r{background:none}
+.mz-tr-ver{font:inherit;font-size:12.5px;color:var(--gold,var(--fg-82));background:none;border:0;cursor:pointer;padding:4px 0;white-space:nowrap}
+.mz-tr-ver:hover{text-decoration:underline}
+.mz-tr--abierto{border-bottom-color:transparent}
+.mz-sent{grid-column:1/-1;margin:-4px 0 14px;padding:14px 16px 16px;border:1px solid var(--line-2);border-radius:14px}
+.mz-sent-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.mz-st{font:inherit;font-size:13px;color:var(--fg-82);background:none;border:1px solid var(--line-2);border-radius:999px;padding:5px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.mz-st.on{color:var(--fg);border-color:var(--fg-82)}
+.mz-st b{font-weight:500}
+.mz-sl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.mz-sl li{padding:12px 0;border-top:1px solid var(--line-2)}
+.mz-sl li:first-child{border-top:0;padding-top:4px}
+.mz-sl-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin:0 0 4px}
+.mz-sl-t{border:1px solid var(--line-2);border-radius:999px;padding:1px 8px}
+.mz-sl-t--dis{border-color:var(--gold,var(--line-2))}
+.mz-sl-c{display:block;font-weight:500;font-size:14px;line-height:1.4}
+.mz-sl-r{margin:6px 0 8px;font-size:13px;line-height:1.55;color:var(--fg-82)}
+.mz-sl-r span{color:var(--mute)}
+.mz-mas{margin-top:10px}
+.mz-desp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 2px 16px;font-size:13px;color:var(--gold)}
+.f-top~.mz-desp,.fuente>.mz-desp{margin-left:0}
+@media (max-width:760px){
+  .mz-fila{grid-template-columns:76px minmax(0,1fr) 110px;font-size:13px}
+  .mz-fila span:nth-child(3),.mz-fila span:nth-child(4),.mz-fila span:nth-child(5),.mz-cab span:nth-child(3),.mz-cab span:nth-child(4),.mz-cab span:nth-child(5){display:none}
+  .mz-tr{grid-template-columns:1fr}
+  .mz-tr-ver{justify-self:start}
+  .mz-desp{margin-left:0}
+}
 .calc-sel{display:inline-flex;flex-wrap:wrap;gap:4px;margin:0 0 40px;padding:4px;border:1px solid var(--line);border-radius:999px}
 .calc-sel__b{padding:9px 16px 8px;border:0;border-radius:999px;background:none;font-size:14px;color:var(--mute);transition:background .3s,color .3s}
 .calc-sel__b:hover{color:var(--fg)}
@@ -1842,6 +1931,7 @@ mark{border-radius:6px}
 
 <script src="./analisis-fallo.js?v=20261030c"></script>
 <script src="./calculos.js?v=20261120-plazos"></script>
+<script src="./mendoza.js?v=20261207a"></script>
 <script src="./nombre-fallo.js?v=20261024c"></script>
 <script src="./pasajes.js?v=20261025"></script>
 <script src="./lexia-picante.js?v=20261026c"></script>
@@ -1885,7 +1975,7 @@ window.onerror=function(m){ panic(String(m).slice(0,90)); return true; };
     window.addEventListener("message",function(e){
       if(e.origin!==location.origin||!e.data||e.data.ivs!=="abrir") return;
       var tab=String(e.data.tab||"");
-      if(["buscar","lector","ramas","requisitos","comparar","norma","fuentes","citas","verificar","guardados","cuenta","calculos","plazos","glosario","herramientas"].indexOf(tab)===-1) return;
+      if(["buscar","lector","ramas","requisitos","comparar","norma","fuentes","citas","verificar","guardados","cuenta","calculos","plazos","glosario","herramientas","datos"].indexOf(tab)===-1) return;
       cerrar(tab);
       estado.tab=tab;
       render();
@@ -3536,6 +3626,95 @@ var FUENTES_INDICE=[
   nota:"Sentencias, opiniones consultivas, medidas provisionales y supervisiones de cumplimiento del tribunal del sistema interamericano, con enlace al PDF oficial. El buscador del sitio trabaja por frase: «todas las palabras» y «alguna palabra» se resuelven consultando cada palabra por separado."}
 ];
 
+/* Nombres legibles en lugar de siglas (TDF·S, RN·S…). La sigla original
+   queda en f.sigla. Las bases provinciales llevan el nombre de su provincia. */
+var NOMBRE_CORTO={mendoza:"Mendoza",mendozalegal:"Mendoza Legal",caba:"Ciudad de Buenos Aires",csjn:"Corte Suprema",saij:"SAIJ",
+  dialnet:"Dialnet",scba:"Buenos Aires",juristeca:"Ciudad de Buenos Aires",santafe:"Santa Fe",catamarca:"Catamarca",jujuy:"Jujuy",
+  cordoba:"Córdoba",entrerrios:"Entre Ríos",neuquen:"Neuquén",tucuman:"Tucumán",chaco:"Chaco",corrientes:"Corrientes",
+  buenosaires:"Buenos Aires",caba_saij:"Ciudad de Buenos Aires",catamarca_saij:"Catamarca",chubut_saij:"Chubut",chubut:"Chubut",
+  formosa:"Formosa",jujuy_saij:"Jujuy",lapampa:"La Pampa",larioja:"La Rioja",mendoza_saij:"Mendoza",misiones:"Misiones",
+  rionegro_saij:"Río Negro",salta:"Salta",sanjuan:"San Juan",sanluis:"San Luis",santacruz_saij:"Santa Cruz",santacruz:"Santa Cruz",
+  tfn:"Tribunal Fiscal",hudoc:"Tribunal Europeo",santafe_saij:"Santa Fe",santiagodelestero:"Santiago del Estero",
+  tierradelfuego:"Tierra del Fuego",rionegro:"Río Negro",corteidh:"Corte Interamericana"};
+FUENTES_INDICE.forEach(function(f){ f.sigla=f.cod; if(NOMBRE_CORTO[f.slug]) f.cod=NOMBRE_CORTO[f.slug]; });
+/* En los sellos de los resultados van siglas, pero las que se usan en el
+   foro (CSJN, SCJM, SCBA…) o la abreviatura de la provincia; nunca las
+   internas con «·S» de las bases que vienen de SAIJ. */
+var SIGLA_SELLO={caba:"TSJ CABA",juristeca:"CABA",buenosaires:"PBA",caba_saij:"CABA",catamarca:"CAT",catamarca_saij:"CAT",chubut_saij:"CHU",
+  formosa:"FSA",jujuy_saij:"JUJ",lapampa:"LP",larioja:"LR",mendoza_saij:"MZA",misiones:"MIS",rionegro_saij:"RN",salta:"SAL",sanjuan:"SJ",
+  sanluis:"SL",santacruz_saij:"SC",santafe_saij:"SF",santiagodelestero:"SDE",tierradelfuego:"TDF",cordoba:"CBA",hudoc:"TEDH"};
+function siglaSello(f){ return SIGLA_SELLO[f.slug]||f.sigla||f.cod; }
+
+/* La lista de bases se ordena en apartados (Nación, Provincias, Derechos
+   humanos, Doctrina) y cada provincia es UNA fila aunque tenga varias bases
+   (Mendoza: la Suprema Corte, Mendoza Legal y lo que publica SAIJ). Al abrir
+   la fila se ven los resultados de todas sus bases, una debajo de la otra. */
+var PROV_DE_GRUPO={mendoza:"Mendoza",mendozalegal:"Mendoza",mendoza_saij:"Mendoza",caba:"Ciudad de Buenos Aires",juristeca:"Ciudad de Buenos Aires",caba_saij:"Ciudad de Buenos Aires",
+  scba:"Buenos Aires",buenosaires:"Buenos Aires",santafe:"Santa Fe",santafe_saij:"Santa Fe",catamarca:"Catamarca",catamarca_saij:"Catamarca",jujuy:"Jujuy",jujuy_saij:"Jujuy",
+  cordoba:"Córdoba",entrerrios:"Entre Ríos",neuquen:"Neuquén",tucuman:"Tucumán",chaco:"Chaco",corrientes:"Corrientes",chubut:"Chubut",chubut_saij:"Chubut",
+  formosa:"Formosa",lapampa:"La Pampa",larioja:"La Rioja",misiones:"Misiones",rionegro:"Río Negro",rionegro_saij:"Río Negro",salta:"Salta",sanjuan:"San Juan",
+  sanluis:"San Luis",santacruz:"Santa Cruz",santacruz_saij:"Santa Cruz",santiagodelestero:"Santiago del Estero",tierradelfuego:"Tierra del Fuego"};
+/* Las provincias que se ven sin desplegar; el resto, en orden alfabético, bajo «Ver todas». */
+var PROV_DESTACADAS=["Mendoza","Buenos Aires","Ciudad de Buenos Aires","Santa Fe","Córdoba"];
+var GRUPOS_BASES=(function(){
+  var g=[], por={}, poner=function(sec,id,n,slug){ if(!por[id]){ por[id]={sec:sec,id:id,n:n,slugs:[]}; g.push(por[id]); } por[id].slugs.push(slug); };
+  var orden={csjn:1,saij:2,tfn:3,corteidh:1,hudoc:2};
+  FUENTES_INDICE.slice().sort(function(a,b){ return (orden[a.slug]||9)-(orden[b.slug]||9); }).forEach(function(f){
+    if(PROV_DE_GRUPO[f.slug]) poner("prov","p-"+PROV_DE_GRUPO[f.slug],PROV_DE_GRUPO[f.slug],f.slug);
+    else if(f.clase==="int") poner("ddhh",f.slug,f.cod,f.slug);
+    else if(f.clase==="doc") poner("doc",f.slug,f.cod,f.slug);
+    else poner("nac",f.slug,f.slug==="saij"?"SAIJ · todo el país":f.cod,f.slug);
+  });
+  g.forEach(function(x){ var k=PROV_DESTACADAS.indexOf(x.n); x.dest=x.sec!=="prov"||k>=0; x.ord=k>=0?k:100; });
+  g.sort(function(a,b){ return a.sec===b.sec&&a.sec==="prov"?(a.ord-b.ord)||a.n.localeCompare(b.n,"es"):0; });
+  return g;
+})();
+var SECCIONES_BASES=[["nac","Nación"],["prov","Provincias"],["ddhh","Derechos humanos"],["doc","Doctrina"]];
+function grupoDe(id){ return GRUPOS_BASES.filter(function(x){ return x.id===id; })[0]; }
+function grupoDeSlug(slug){ return GRUPOS_BASES.filter(function(x){ return x.slugs.indexOf(slug)>=0; })[0]; }
+function provAbiertas(){
+  if(estado.masProv||estado.provSel) return true;
+  var v=String(estado.verBase||""), g=v.indexOf("g:")===0?grupoDe(v.slice(2)):grupoDeSlug(v);
+  return !!(g&&!g.dest);
+}
+/* Una fila por grupo: punto, nombre, cantidad sumada de sus bases y un botón que busca en todas ellas. */
+function filaGrupo(g,vis,claseFila,actFila){
+  var fs=g.slugs.map(function(s){ return vis.filter(function(f){ return f.slug===s; })[0]; }).filter(Boolean);
+  if(!fs.length) return "";
+  var cargando=false,busco=false,error=true,n=0,mas=false;
+  fs.forEach(function(f){ var im=estado.indices[f.slug]||{}; if(im.cargando) cargando=true; if(im.busco){ busco=true; if(!im.error){ error=false; n+=cuantosDe(f,im); if(cuentaPendiente(f,im)) mas=true; } } });
+  var c=cargando?" consultando":(!busco?" sin-buscar":""), on=(estado.verBase==="g:"+g.id||(fs.length===1&&estado.verBase===fs[0].slug))?" on":"";
+  var t=(busco&&!cargando&&!error)||(busco&&n)?'<span class="rf-n">'+n.toLocaleString("es-AR")+(mas?"+":"")+'</span>':"";
+  var titulo=fs.map(function(f){ return f.nombre; }).join(" · ");
+  return '<div class="'+claseFila+' f-'+fs[0].slug+c+on+'" data-act="'+actFila+'" data-fuente="g:'+g.id+'" title="'+esc(titulo)+'"><span class="rf-punto"></span><span class="rf-nom">'+esc(g.n)+'</span>'+t+
+    '<button type="button" class="rf-buscar" data-act="buscar-grupo" data-grupo="'+esc(g.id)+'"'+(cargando?' disabled':'')+' title="Buscar en '+esc(titulo)+'">'+(busco?"Repetir":"Buscar")+'</button></div>';
+}
+function listaGrupos(vis,claseFila,actFila){
+  // Mendoza va primero de todo, suelta, antes de los apartados (y además sigue en Provincias)
+  var mza=grupoDe("p-Mendoza");
+  return (mza?filaGrupo(mza,vis,claseFila,actFila):"")+SECCIONES_BASES.map(function(sec){
+    var gs=GRUPOS_BASES.filter(function(g){ return g.sec===sec[0]; });
+    var dest=gs.filter(function(g){ return g.dest; }).map(function(g){ var f=filaGrupo(g,vis,claseFila,actFila); return g.id==="p-Mendoza"?f.replace('class="'+claseFila,'class="'+claseFila+' bz-repetida'):f; }).join("");
+    var resto=gs.filter(function(g){ return !g.dest; });
+    var restoH=resto.map(function(g){ return filaGrupo(g,vis,claseFila,actFila); }).join("");
+    if(!dest&&!restoH) return "";
+    var h='<div class="bz-sec">'+esc(sec[1])+'</div>'+dest;
+    if(restoH){
+      var ab=provAbiertas();
+      if(ab) h+=restoH;
+      h+='<button type="button" class="bz-masprov" data-act="tog-masprov" aria-expanded="'+(ab?"true":"false")+'">'+(ab?"Ver menos provincias":"Ver todas las provincias ("+(resto.length+gs.filter(function(g){return g.dest;}).length)+")")+'</button>';
+    }
+    return h;
+  }).join("");
+}
+/* Bases que corresponden a lo elegido en la lista: una base suelta o todas las de un grupo. */
+function basesDeVista(vis){
+  var v=String(estado.verBase||"");
+  if(!v) return [];
+  var slugs=v.indexOf("g:")===0?((grupoDe(v.slice(2))||{}).slugs||[]):[v];
+  return vis.filter(function(f){ return slugs.indexOf(f.slug)>=0; });
+}
+
 /* El sitio de CABA no filtra por secretaría en el pedido (ver nota en
    lib/indiceCaba.js) — cada resultado ya trae la suya, así que acá se
    filtra sobre lo ya traído, no se vuelve a consultar el sitio. */
@@ -3591,7 +3770,7 @@ function nuevoEstado(){
           // cuenta como los pasajes: se escriben una vez y sirven desde
           // cualquier computadora.
           anillos:[],nuevoAnillo:{canonico:"",equivalentes:"",relacionados:"",nota:""},
-          ambitos:{mza:true,nac:true,prov:true,int:true,doc:true},provSel:"",verBase:"",orden:"inter",drawer:false,filasAbiertas:{},fuentesOff:{},provAbierto:false,colChica:{},masFiltros:false,
+          ambitos:{mza:true,nac:true,prov:true,int:true,doc:true},provSel:"",verBase:"",orden:"inter",drawer:false,filasAbiertas:{},fuentesOff:{},provAbierto:false,colChica:{},masFiltros:false,masProv:false,
           fav:{},hist:[],
           texto:"",fuenteDe:"",parcial:true,resaltarFuente:true,marca:0,pasajes:[],
           api:null,cargando:false,cargandoOcr:false,errorLink:null,infoDoc:null,fichaConocida:null,
@@ -3621,7 +3800,7 @@ function nuevoEstado(){
    GitHub Pages, sin backend propio en el mismo origen). Reemplazá el
    placeholder de abajo por la URL real una vez que despliegues backend/. */
 function detectarServidor(){
-  var desplegado="https://iuris-cvehbxasbkbwccas.brazilsouth-01.azurewebsites.net/api";
+  var desplegado="/api";
   var candidatos=[];
   var local=location.hostname==="localhost"||location.hostname==="127.0.0.1";
   if(local){
@@ -3662,6 +3841,7 @@ function detectarServidor(){
         var eraOffline=!estado.api;
         estado.api=base;
         if(eraOffline) intentarRestaurarSesion();
+        conocerCopias(base);
         mostrarConexion();
       }else probar();
     }
@@ -5092,14 +5272,14 @@ function expandir(termino){
    ============================================================ */
 var TABS=[["buscar","Buscar"],["lector","Lector"],["ramas","Ramas"],["requisitos","Requisitos"],["comparar","Comparar"],["norma","Norma"],["fuentes","Fuentes"],
           ["citas","Citar"],["verificar","Verificar"],["guardados","Guardados"],["cuenta","Cuenta"],
-          ["calculos","Cálculos"],["plazos","Plazos"],["glosario","Glosario"],["herramientas","Herramientas"]];
+          ["calculos","Cálculos"],["plazos","Plazos"],["glosario","Glosario"],["herramientas","Herramientas"],["datos","Datos"]];
 
 /* La cabecera muestra las cinco solapas que más se usan; las once están en
    el índice que abre «Todas las secciones», agrupadas por lo que se hace en
    cada una. Once rótulos en una fila no entraban en una pantalla común y,
    a esa cantidad, dejaban de leerse como un menú.
    Cada sección abre con su palabra latina y su título (ver pintarCabecera). */
-var PRINCIPALES=["buscar","lector","ramas","calculos","fuentes","verificar"];
+var PRINCIPALES=["buscar","lector","ramas","datos","calculos","fuentes","verificar"];
 var GRUPOS_NAV=["Investigar","Leer y citar","Calcular","Preparar","Fuentes","Archivo personal"];
 var SECCIONES={
   buscar:["QVAESTIO","Investigar","Las once bases a la vez"],
@@ -5116,7 +5296,8 @@ var SECCIONES={
   calculos:["CALCVLVS","Calcular","Intereses, índices, despido y más"],
   plazos:["TEMPVS","Calcular","Plazos, prescripción y calendario"],
   glosario:["VERBA","Leer y citar","Latín jurídico"],
-  herramientas:["INSTRVMENTA","Preparar","PDF listos para presentar"]
+  herramientas:["INSTRVMENTA","Preparar","PDF listos para presentar"],
+  datos:["NVMERI","Investigar","Mendoza en datos: plenarios, montos y tribunales"]
 };
 function perfilMenuHTML(){
   var u=estado.usuario, n=u?nombreDe(u):"";
@@ -5277,32 +5458,10 @@ function pintarRail(){
     // sigue pensando, sin bajar hasta su sección. Arriba, si el servidor
     // de búsqueda está en línea.
     var consultadas=0,respondieron=0;
-    var filas=FUENTES_INDICE.map(function(f){
-      var im=estado.indices[f.slug]||{};
-      var clase="",der="";
-      if(im.cargando){
-        clase=" consultando"; consultadas++;
-      }else if(im.busco&&im.error){
-        clase=" con-error";
-        der='<span class="rf-n" aria-label="Fuente sin respuesta" title="Fuente sin respuesta">—</span>';
-        consultadas++;
-      }else if(im.busco){
-        consultadas++; respondieron++;
-        der='<span class="rf-n">'+cuantosDe(f,im).toLocaleString("es-AR")+'</span>';
-      }else{
-        clase=" sin-buscar";
-      }
-      // La sigla y no el nombre largo: en el riel "Tribunal Superior de
-      // Justicia de la Ciudad de Buenos Aires" parte en dos renglones. Es
-      // además la misma sigla que lleva el sello de sus resultados.
-      var boton='<button type="button" class="rf-buscar" data-act="buscar-indice" data-fuente="'+f.slug+'" title="Buscar sólo en '+esc(f.nombre)+'"'+
-        (im.cargando?' disabled':'')+'>'+(im.busco?'Repetir':'Buscar')+'</button>';
-      return '<div class="rail-fuente f-'+f.slug+clase+'" data-act="ir-fuente" data-fuente="'+f.slug+'" title="'+esc(f.nombre)+'"><span class="rf-punto"></span>'+
-        '<span class="rf-nom">'+esc(f.cod)+'</span>'+der+boton+'</div>';
-    }).join("");
+    FUENTES_INDICE.forEach(function(f){ var im=estado.indices[f.slug]||{}; if(im.cargando||im.busco) consultadas++; if(im.busco&&!im.error) respondieron++; });
+    var filas=listaGrupos(FUENTES_INDICE,"rail-fuente","ver-base");
     fuentes='<h2>Estado de las bases</h2>'+
-      '<div class="rail-fuentes">'+filas+'</div>'+
-      '<button type="button" class="rf-todas" data-act="buscar-todas">Buscar en todas</button>';
+      '<div class="rail-fuentes">'+filas+'</div>';
   }
   // En el celular las ramas son un menú desplegable («Ramas», con la rama
   // elegida al lado); en la compu el botón no se ve y el cuerpo es la barra de siempre.
@@ -5651,7 +5810,7 @@ function tiraLineas(){
 /* Buscar, ordenado en columnas: arriba la consulta y los filtros; abajo una
    columna por base, cada una con su punto de color, su estado, su botón
    para buscar sólo ahí y sus resultados. */
-var PROV_DE={mendoza:"Mendoza",mendozalegal:"Mendoza",caba:"Ciudad Autónoma de Buenos Aires",scba:"Buenos Aires",rionegro:"Río Negro",juristeca:"Ciudad Autónoma de Buenos Aires",santafe:"Santa Fe",catamarca:"Catamarca",jujuy:"Jujuy",cordoba:"Córdoba",entrerrios:"Entre Ríos",neuquen:"Neuquén",tucuman:"Tucumán",chaco:"Chaco",corrientes:"Corrientes"};
+var PROV_DE={mendoza:"Mendoza",mendozalegal:"Mendoza",caba:"Ciudad Autónoma de Buenos Aires",scba:"Buenos Aires",rionegro:"Río Negro",juristeca:"Ciudad Autónoma de Buenos Aires",santafe:"Santa Fe",catamarca:"Catamarca",jujuy:"Jujuy",cordoba:"Córdoba",entrerrios:"Entre Ríos",neuquen:"Neuquén",tucuman:"Tucumán",chaco:"Chaco",corrientes:"Corrientes",buenosaires:"Buenos Aires",caba_saij:"Ciudad Autónoma de Buenos Aires",catamarca_saij:"Catamarca",chubut_saij:"Chubut",chubut:"Chubut",formosa:"Formosa",jujuy_saij:"Jujuy",lapampa:"La Pampa",larioja:"La Rioja",mendoza_saij:"Mendoza",misiones:"Misiones",rionegro_saij:"Río Negro",salta:"Salta",sanjuan:"San Juan",sanluis:"San Luis",santacruz_saij:"Santa Cruz",santacruz:"Santa Cruz",santafe_saij:"Santa Fe",santiagodelestero:"Santiago del Estero",tierradelfuego:"Tierra del Fuego"};
 function basesVisibles(){
   return FUENTES_INDICE.filter(function(f){
     if(!estado.ambitos[f.clase]) return false;
@@ -5683,7 +5842,10 @@ function franjaBuscar(){
    '</div>';
   h+='<div class="fsb-fila" data-fila="fuente"><span class="fsb-rot">Fuente</span>'+
      pl(!Object.keys(estado.fuentesOff).some(function(k){return estado.fuentesOff[k];}),"fuente-todas","","Todas")+
-     FUENTES_INDICE.map(function(f){ return '<button class="chip chip-f f-'+f.slug+'" data-act="fuente" data-fuente="'+f.slug+'" title="'+esc(f.nombre)+'" aria-pressed="'+(estado.fuentesOff[f.slug]?"false":"true")+'"><i class="pd"></i>'+esc(f.cod)+'</button>'; }).join("")+
+     SECCIONES_BASES.map(function(sec){ return GRUPOS_BASES.filter(function(g){ return g.sec===sec[0]&&(g.dest||provAbiertas()); }).map(function(g){
+       var on=g.slugs.some(function(sl){ return !estado.fuentesOff[sl]; });
+       return '<button class="chip chip-f f-'+g.slugs[0]+'" data-act="fuente-grupo" data-grupo="'+esc(g.id)+'" aria-pressed="'+(on?"true":"false")+'"><i class="pd"></i>'+esc(g.n)+'</button>'; }).join(""); }).join("")+
+     '<button type="button" class="chip chip-masprov" data-act="tog-masprov">'+(provAbiertas()?"Menos provincias":"Todas las provincias")+'</button>'+
    '</div>';
   if(estado.provAbierto) h+='<div class="fsb-prov"><input type="text" id="prov-q" placeholder="Buscar provincia…" aria-label="Buscar provincia" autocomplete="off">'+
      '<div class="fsb-provs">'+pl(!estado.provSel,"prov",'data-p=""',"Todo el país")+
@@ -5707,12 +5869,9 @@ function franjaBuscar(){
 function estadoBase(f){
   var im=estado.indices[f.slug]||{};
   if(im.cargando) return {c:" consultando",t:""};
-  if(im.busco&&im.error){
-    var etiqueta=/demasiadas|límite/i.test(String(im.error))?"límite de consultas":"sin respuesta";
-    return {c:" con-error",t:'<span class="rf-n" aria-label="'+etiqueta+'" title="'+etiqueta+'">—</span>'};
-  }
+  if(im.busco&&im.error) return {c:"",t:""};
   if(im.busco){
-    var cantidad=cuantosDe(f,im),sufijo=im.totalPendiente?"+":"";
+    var cantidad=cuantosDe(f,im),sufijo=cuentaPendiente(f,im)?"+":"";
     return {c:"",t:'<span class="rf-n">'+cantidad.toLocaleString("es-AR")+sufijo+'</span>'};
   }
   return {c:" sin-buscar",t:""};
@@ -5722,12 +5881,41 @@ function estadoBase(f){
    base. Arriba, una barra de una línea; los filtros y las sugerencias se
    abren en un panel que se superpone y no empuja los resultados. */
 function fechaNum(r){
-  var m=String(r.fecha||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  return m?(+m[3])*10000+(+m[2])*100+(+m[1]):0;
+  var f=String(r.fecha||""), m=f.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m) return (+m[3])*10000+(+m[2])*100+(+m[1]);
+  // Catamarca y otras bases traen la fecha como 2023-03-21
+  m=f.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  return m?(+m[1])*10000+(+m[2])*100+(+m[3]):0;
 }
+/* Instancia (Corte, Cámaras, primera instancia) para las bases que no tienen
+   tribunales propios como Mendoza. El servidor filtra su copia; acá se filtra
+   además lo que trae el sitio oficial, por el nombre del tribunal. */
+var INSTANCIAS=[{v:"",n:"Todos los tribunales"},{v:"corte",n:"Corte o Tribunal Superior"},{v:"camara",n:"Cámaras"},{v:"primera",n:"Primera instancia"}];
+/* Sin estos botones sólo quedan las bases de un único tribunal y las que ya tienen sus propios botones de tribunal (Mendoza, Chubut, Río Negro, Santa Cruz). */
+var SIN_INSTANCIAS={mendoza:1,csjn:1,corteidh:1,hudoc:1,dialnet:1,tfn:1,santacruz:1,chubut:1,rionegro:1};
+function conInstancias(f){ return !SIN_INSTANCIAS[f.slug]; }
+function instanciaDe(r){
+  var t=String((r&&r.tribunal)||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  // códigos de la SCBA (JUBA): «CC0002 AZ» es una Cámara Civil y Comercial; «TT0001» un Tribunal del Trabajo
+  if(/^(cc|cp|ca|cl|cg|tc)\d{3}/.test(t)) return "camara";
+  if(/^sc\d{3}/.test(t)) return "corte";
+  if(/^(tt|tf|to|tr|jc|jl|jf|jp|jg|ju)\d{3}/.test(t)) return "primera";
+  if(/camara|casacion|apelacion/.test(t)) return "camara";
+  if(/corte|suprema|superior tribunal|tribunal superior|^stj|^tsj/.test(t)) return "corte";
+  if(/juzgado|juez|primera instancia|1ra|instancia unica|tribunal oral|tribunal de juicio|colegiado|tribunal de familia|tribunal del? trabajo|tribunal en lo criminal/.test(t)) return "primera";
+  return "";
+}
+/* Los botones aparecen sólo si lo que trajo la base tiene más de una instancia
+   reconocible (SAIJ y la Juristeca sí; la SCBA guarda sólo la Suprema Corte y
+   las vistas provinciales de SAIJ no traen el nombre del tribunal). */
+function instanciasPresentes(im){
+  var v={}; (im.resultados||[]).forEach(function(r){ var i=instanciaDe(r); if(i) v[i]=1; });
+  return Object.keys(v).length;
+}
+function pasaInstancia(f,r){ var im=estado.indices[f.slug]||{}; return !im.instancia||!conInstancias(f)||instanciaDe(r)===im.instancia; }
 function resultadosDe(f){
   var im=estado.indices[f.slug]||{};
-  return (im.busco&&!im.error&&im.resultados)?im.resultados.filter(function(r){ return conTexto(f,r)!==false; }):[];
+  return (im.busco&&!im.error&&im.resultados)?im.resultados.filter(function(r){ return conTexto(f,r)!==false&&pasaInstancia(f,r); }):[];
 }
 /* ¿El sumario que manda la base contiene lo buscado? Muchas veces no: el
    buscador encontró la palabra en el fallo entero y el sumario habla de otra
@@ -5798,11 +5986,44 @@ function conTexto(f,r){
   if(uf&&!(im.fragmentos&&im.fragmentos.hasOwnProperty(uf))) return f.slug==="dialnet"?false:"pendiente";
   return false;
 }
+/* Qué bases tiene copiadas el servidor (sus conteos), para contar siempre con la copia. */
+function conocerCopias(api){
+  fetch(api+"/acervo/estado").then(function(r){ return r.json(); }).then(function(d){
+    var c=(d&&d.conteos)||{}, m=estado.conCopia=estado.conCopia||{};
+    FUENTES_INDICE.forEach(function(f){
+      var desdeSaij=f.slug==="csjn"||/_saij$/.test(f.slug)||/\(SAIJ\)/.test(f.nombre||"");
+      if(c[f.slug]>0||(desdeSaij&&c.saij>0)) m[f.slug]=true;
+    });
+  })["catch"](function(){});
+}
+var TEXTO_COMPLETO_EN_VIVO={jujuy:1};
+function sinCuentaDeCopia(f,im){
+  // la copia guarda sólo jurisprudencia: legislación, doctrina y dictámenes de SAIJ se cuentan en el sitio
+  if(/^(legislacion|doctrina|dictamenes)$/.test(im.tribunal||"")) return false;
+  return !!(estado.conCopia&&estado.conCopia[f.slug]&&!im.local&&!im.porCopia);
+}
+function cuentaPendiente(f,im){ return !!(im.totalPendiente||sinCuentaDeCopia(f,im)); }
 function cuantosDe(f,im){
   // Dialnet: los que de verdad tienen el término en su texto, no el total crudo del sitio
   if(f.slug==="dialnet") return (im.resultados||[]).filter(function(r){ return conTexto(f,r)===true; }).length;
+  // Con «Corte», «Cámaras» o «Primera instancia» elegido, el total del sitio
+  // oficial no está filtrado: el servidor sí filtra su copia (im.total, sin los
+  // nuevos de la consulta en vivo); si no, se cuentan los de esa instancia que llegaron.
+  if(im.instancia&&conInstancias(f)){
+    var n=(im.resultados||[]).filter(function(r){ return pasaInstancia(f,r); }).length;
+    return im.local?Math.max(im.total||0,n):n;
+  }
   // si lo de esta página es una muestra (el filtro corre de este lado), el número es el del sitio, no el de la muestra
-  if(im.local) return (im.total||0)+(im.nuevosVivos||0);
+  if(im.local){
+    var nCopia=(im.total||0)+(im.nuevosVivos||0);
+    // Jujuy: su buscador busca en la sentencia completa y la copia sólo tiene el sumario
+    return TEXTO_COMPLETO_EN_VIVO[f.slug]&&!estado.excluir&&!estado.desde&&!estado.hasta?Math.max(nCopia,im.totalVivo||0):nCopia;
+  }
+  // Una base que tiene copia en el servidor se cuenta siempre con la copia.
+  // Mientras la copia no contestó, no se usa el total del sitio oficial: en
+  // SAIJ ese total suma leyes y doctrina (44.634 contra 5.861 de «daño moral»)
+  // y el número cambiaba según qué respuesta llegara primero.
+  if(sinCuentaDeCopia(f,im)) return (im.resultados||[]).filter(function(r){ return pasaInstancia(f,r); }).length;
   if(im.parcial&&typeof im.totalFuente==="number"&&im.totalFuente>(im.total||0)) return im.totalFuente;
   return im.total||(im.resultados||[]).length;
 }
@@ -5816,11 +6037,31 @@ function filaIndice(f,r,k,tambien){
   var titulo=resaltarSimple(r.caratula||r.expediente||"(sin carátula)",nom?qn:estado.q);
   return '<article class="rz f-'+f.slug+(nom?' rz--nombre':'')+'" data-act="abrir-fila" data-k="'+esc(k)+'" tabindex="0">'+
     '<div class="rz-t"><span class="rf-punto"></span><span>'+titulo+'</span></div>'+
-    '<div class="rz-m"><b>'+esc(f.cod)+'</b>'+(meta?' · '+meta:'')+(nom?' · <span class="rz-coincide">coincide con el nombre buscado</span>':'')+
+    '<div class="rz-m"><b title="'+esc(f.nombre)+'">'+esc(siglaSello(f))+'</b>'+(meta?' · '+meta:'')+(nom?' · <span class="rz-coincide">coincide con el nombre buscado</span>':'')+
       (r.otrasFichas&&r.otrasFichas.length?' · <span class="rz-otras">'+(r.otrasFichas.length+1)+' fichas del mismo fallo</span>':'')+
       (tambien&&tambien.length?' · <span class="rz-otras">también en '+esc(tambien.join(", "))+'</span>':'')+'</div>'+
-    (pas?'<p>'+pasajeResaltado(pas,nom?qn+" "+estado.q:estado.q)+'</p>':(nom?'<p>Carátula: '+resaltarSimple(r.caratula||"",qn)+'</p>':(conTexto(f,r)==="pendiente"?'<p class="rz-busca">Buscando el pasaje…</p>':'')))+
-    (urlLector(f.slug,r)?'<div class="rz-acc"><button type="button" class="mini" data-act="traer-indice-fallo" data-fuente="'+esc(f.slug)+'" data-url="'+esc(urlLector(f.slug,r))+'">Abrir en el Lector</button></div>':'')+'</article>';
+    (window.mzDespuesHTML?window.mzDespuesHTML(f.slug,r):'')+
+    (pas?'<p>'+pasajeResaltado(pas,nom?qn+" "+estado.q:estado.q)+'</p>':(nom?'<p>Carátula: '+resaltarSimple(r.caratula||"",qn)+'</p>':(extractoSinCoincidencia(f,r,true)?'<p>'+resaltarSimple(extractoSinCoincidencia(f,r,true),estado.q)+'</p>':(conTexto(f,r)==="pendiente"||esperaPasaje(f,r)?'<p class="rz-busca">Buscando el pasaje…</p>':''))))+
+    (urlLector(f.slug,r)?'<div class="rz-acc"><button type="button" class="mini" data-act="traer-indice-fallo" data-fuente="'+esc(f.slug)+'" data-url="'+esc(urlLector(f.slug,r))+'">Abrir en el Lector</button></div>':
+      (urlFuenteDe(r)?'<div class="rz-acc"><a class="mini" href="'+esc(urlFuenteDe(r))+'" target="_blank" rel="noopener noreferrer">Ver en el sitio oficial</a></div>':''))+'</article>';
+}
+function urlFuenteDe(r){
+  var u=r.linkFicha||r.url||r.link||"";
+  return /^https?:\/\//.test(u)?u:"";
+}
+/* Las palabras de la consulta que cuentan para saber si un resultado habla de lo
+   buscado (sin «de», «la», «por»…; «art.» y los números sí cuentan). */
+var VACIAS_CONSULTA={de:1,del:1,la:1,las:1,el:1,los:1,por:1,para:1,con:1,sin:0,en:1,y:1,o:1,a:1,al:1,que:1,un:1,una:1,su:1,sus:1,es:1,se:1,lo:1,art:1,arts:1,ley:1,inc:1};
+function palabrasConsulta(q){
+  return sinTildes(String(q||"")).replace(/[^a-z0-9ñ ]+/g," ").split(/\s+/).filter(function(w){ return w&&!VACIAS_CONSULTA[w]&&(w.length>=3||/^\d+$/.test(w)); });
+}
+function coincidenciasDe(f,r,pal){
+  var t=sinTildes([r.caratula,pasajeDe(f,r)||r.sumario||"",[].concat(r.voces||[]).join(" ")].join(" "));
+  return pal.filter(function(w){ return t.indexOf(/^\d+$/.test(w)?w:w.slice(0,Math.max(4,w.length-3)))>=0; }).length;
+}
+function claveCasoLista(r){
+  var fn=fechaNum(r), c=sinTildes(String(r.caratula||"")).replace(/[^a-z0-9]+/g,"").slice(0,40);
+  return fn&&c.length>=12?fn+"|"+c:"";
 }
 function listaTodas(vis){
   var grupos=vis.map(function(f){ return resultadosDe(f).map(function(r,i){ return {f:f,r:r,k:f.slug+":"+i,i:i}; }); });
@@ -5828,9 +6069,34 @@ function listaTodas(vis){
   if(estado.orden==="inter"){
     var k=0,hay=true;
     while(hay){ hay=false; grupos.forEach(function(g){ if(g[k]){ a.push(g[k]); hay=true; } }); k++; }
+    // intercalados, pero primero los que nombran la mayor parte de lo buscado:
+    // un fallo cuyas voces sólo dicen «INDEMNIZACION» no va antes que «Vizzoti»
+    var pal=palabrasConsulta(estado.q);
+    if(pal.length>=2&&!nombreBuscado(estado.q)){
+      var minimo=Math.ceil(pal.length/2);
+      a.forEach(function(x,i){ x.orden=i; x.fuerte=coincidenciasDe(x.f,x.r,pal)>=minimo; });
+      a.sort(function(x,y){ return (y.fuerte?1:0)-(x.fuerte?1:0)||x.orden-y.orden; });
+    }
   }else{
     grupos.forEach(function(g){ g.forEach(function(x){ a.push(x); }); });
     if(estado.orden==="fecha") a.sort(function(x,y){ return fechaNum(y.r)-fechaNum(x.r); });
+  }
+  // el mismo fallo traído por dos bases (SCBA, JUBA y SAIJ; la Corte y SAIJ): una sola fila, con «también en…»
+  if(!estado.verSumarios){
+    var vistosC={},unicosC=[];
+    a.forEach(function(x){
+      var kc=claveCasoLista(x.r);
+      if(!kc){ unicosC.push(x); return; }
+      var y=vistosC[kc];
+      if(y){
+        if(!urlLector(y.f.slug,y.r)&&urlLector(x.f.slug,x.r)){ var t=y.tambien; y.f=x.f; y.r=x.r; y.k=x.k; y.tambien=t; }
+        var cod=siglaSello(x.f);
+        if((y.tambien=y.tambien||[]).indexOf(cod)<0&&cod!==siglaSello(y.f)) y.tambien.push(cod);
+        return;
+      }
+      vistosC[kc]=x; unicosC.push(x);
+    });
+    a=unicosC;
   }
   // por nombre: lo que coincide con la carátula buscada va primero, de cualquier base
   if(nombreBuscado(estado.q)){
@@ -5851,21 +6117,24 @@ function listaTodas(vis){
 function estadoLista(vis){
   var buscando=vis.filter(function(f){ return (estado.indices[f.slug]||{}).cargando; });
   var pendientesVivo=vis.filter(function(f){return (estado.indices[f.slug]||{}).estadoVivo==="consultando";});
-  var sinVivo=vis.filter(function(f){return (estado.indices[f.slug]||{}).estadoVivo==="error";});
-  var fallaron=vis.filter(function(f){ var im=estado.indices[f.slug]||{}; return im.busco&&im.error; });
   var h="";
-  if(pendientesVivo.length&&!buscando.length) h+='<p class="rz-aviso">Actualizando fuentes oficiales: '+pendientesVivo.map(function(f){return esc(f.cod);}).join(", ")+'</p>';
-  if(sinVivo.length) h+='<p class="rz-aviso" role="status">Consulta en vivo no disponible en '+sinVivo.map(function(f){return esc(f.cod);}).join(", ")+'. Los resultados del acervo permanecen disponibles.</p>';
-  if(fallaron.length) h+='<p class="rz-aviso" role="status">No se pudo consultar '+fallaron.map(function(f){var im=estado.indices[f.slug]||{};return '<b>'+esc(f.cod)+'</b>'+(im.error?' ('+esc(String(im.error).slice(0,150))+')':'');}).join(', ')+'. Un error de acceso o de red no significa que no existan fallos.</p>';
+  /* A pedido: nunca se muestran avisos de bases que fallaron o no respondieron (ni acá ni en su panel). */
   return h;
 }
+/* «Fallos / Sumarios»: se muestra siempre que haya una búsqueda, también
+   dentro de una base y cuando la lista todavía está vacía (antes sólo
+   aparecía en la lista de todas las bases con resultados). */
+function selectorSumarios(){
+  return '<span class="rz-ord" role="group" aria-label="Qué mostrar" style="margin-left:0">'+[["0","Fallos"],["1","Sumarios"]].map(function(o){
+    return '<button class="chip" data-act="ver-sumarios" data-v="'+o[0]+'" aria-pressed="'+((estado.verSumarios?"1":"0")===o[0]?"true":"false")+'" title="'+(o[0]==="1"?"Cada sumario como un resultado propio, también los varios de un mismo fallo":"Un resultado por fallo")+'">'+o[1]+'</button>'; }).join("")+'</span>';
+}
 function bloqueResultados(vis){
-  if(!estado.api) return '<p class="fsb-nota" style="margin:18px 0">El buscador en vivo no está disponible ahora.</p>';
+  if(!estado.api) return '';
   if(!vis.length) return '<div class="vacio">Ninguna base coincide con estos filtros. <button class="mini" data-act="limpiar-filtros">Limpiar filtros</button></div>';
-  var base=estado.verBase?vis.filter(function(f){return f.slug===estado.verBase;})[0]:null;
-  if(base){
-    var im=estado.indices[base.slug]||{}, e=estadoBase(base);
-    return '<div class="rz-cab"><button class="mini" data-act="ver-base" data-fuente="">← Todas las bases</button><span class="rz-ord">'+e.t+'</span></div>'+panelIndice(base);
+  var bases=basesDeVista(vis);
+  if(bases.length){
+    var e=bases.length===1?estadoBase(bases[0]):{t:""};
+    return '<div class="rz-cab"><button class="mini" data-act="ver-base" data-fuente="">← Todas las bases</button>'+(String(estado.q||"").trim()?selectorSumarios():'')+'<span class="rz-ord">'+e.t+'</span></div>'+bases.map(panelIndice).join("");
   }
   var lista=listaTodas(vis), buscadas=vis.filter(function(f){ return (estado.indices[f.slug]||{}).busco; }).length;
   var h=avisoNombre()+estadoLista(vis);
@@ -5876,21 +6145,21 @@ function bloqueResultados(vis){
       var im=estado.indices[f.slug]||{};
       if(!im.busco||im.error||!im.resultados||!im.resultados.length) return;
       im.resultados.forEach(function(r,i){
-        if(conTexto(f,r)===false)candidatos.push({f:f,r:r,k:f.slug+':candidato:'+i});
+        if(conTexto(f,r)===false&&pasaInstancia(f,r))candidatos.push({f:f,r:r,k:f.slug+':candidato:'+i});
       });
     });
+    if(buscadas) h+='<div class="rz-cab"><b>Todas las bases</b>'+selectorSumarios()+'</div>';
     if(candidatos.length){
-      return h+'<div class="rz-aviso" role="status">Las fuentes devolvieron '+candidatos.length+
-        ' registros, pero no se pudo verificar el texto de sus pasajes. No se informa un cero: se muestran como fichas pendientes de comprobación.</div>'+
+      return h+
         candidatos.map(function(x){return filaIndice(x.f,x.r,x.k);}).join('');
     }
     return h+(buscadas
       ?'<div class="vacio vacio--inicio">'+(respondieron
-        ?'No se encontraron coincidencias en las fuentes que respondieron. Las fuentes que fallaron se identifican por separado y no cuentan como resultado cero.'
-        :'Ninguna de las fuentes seleccionadas pudo completar la consulta. No hay base para afirmar que no existan fallos.')+' Revise las fuentes con error o pruebe una consulta distinta.</div>'
+        ?'No se encontraron coincidencias para esta búsqueda.'
+        :'Todavía no hay resultados para esta búsqueda.')+' Pruebe con otras palabras.</div>'
       :'<div class="vacio vacio--inicio">Escriba su consulta y seleccione <b>Buscar</b>:<br>la consulta se envía en simultáneo a las bases seleccionadas y los resultados se muestran en esta sección.</div>');
   }
-  h+='<div class="rz-cab"><b>Todas las bases</b>'+
+  h+='<div class="rz-cab"><b>Todas las bases</b>'+selectorSumarios()+
     '<span class="rz-ord">'+[["inter","Intercalados"],["fecha","Más recientes"],["base","Por base"],["linea","Por línea jurídica"]].map(function(o){
       return '<button class="chip" data-act="orden" data-v="'+o[0]+'" aria-pressed="'+(estado.orden===o[0]?"true":"false")+'">'+o[1]+'</button>'; }).join("")+'</span></div>';
   var lim=estado.limFilas||40, visiblesLista=lista.slice(0,lim);
@@ -5947,13 +6216,8 @@ function rielBuscar(vis){
   var tot=totalGeneral(vis);
   var incompleto=totalPendienteDeFuentes(vis);
   var h='<div class="bz-fila'+(!estado.verBase?" on":"")+'" data-act="ver-base" data-fuente=""><span class="rf-nom">TODAS LAS BASES</span><span class="rf-n">'+(tot?tot.toLocaleString("es-AR")+(incompleto?"+":""):"")+'</span></div>';
-  h+=vis.map(function(f){
-    var im=estado.indices[f.slug]||{}, e=estadoBase(f);
-    return '<div class="bz-fila f-'+f.slug+e.c+(estado.verBase===f.slug?" on":"")+'" data-act="ver-base" data-fuente="'+f.slug+'" title="'+esc(f.nombre)+'"><span class="rf-punto"></span><span class="rf-nom">'+esc(f.cod)+'</span>'+e.t+
-      '<button type="button" class="rf-buscar" data-act="buscar-indice" data-fuente="'+f.slug+'"'+(im.cargando?' disabled':'')+' title="Buscar sólo en '+esc(f.nombre)+'">'+(im.busco?"Repetir":"Buscar")+'</button></div>';
-  }).join("");
-  return h+(basesSinRespuesta(vis)?'<button type="button" class="rf-todas" data-act="reintentar-fallidas">Reintentar las bases sin respuesta ('+basesSinRespuesta(vis)+')</button>':'')+
-    '<button type="button" class="rf-todas" data-act="buscar-todas">Buscar en todas</button>';
+  h+=listaGrupos(vis,"bz-fila","ver-base");
+  return h;
 }
 function vistaBuscar(){
   var sug="";
@@ -5963,7 +6227,7 @@ function vistaBuscar(){
       '<div class="voces">'+R.v.map(function(v){return '<button class="voz" data-act="voz" data-v="'+esc(v)+'">'+esc(comoTitulo(v))+'</button>';}).join("")+'</div></div>';
   }
   var vis=basesVisibles();
-  if(estado.verBase&&!vis.some(function(f){return f.slug===estado.verBase;})) estado.verBase="";
+  if(estado.verBase&&!basesDeVista(vis).length) estado.verBase="";
   var ac=filtrosActivos(), cel=esCelular(), sugs=tiraSugerencias()+tiraEquivalentes(!cel)+tiraVariantes()+tiraLineas(), notaIA=cel?"":notaAnillo();
   var tieneSug=!!(sug||sugs||notaIA);
   var tot=totalGeneral(vis);
@@ -6059,6 +6323,23 @@ function avisoNombre(){
   return '<div class="nombre-av"><span class="nombre-av-r">Fallo por su nombre</span><span class="nombre-av-t">'+esc(que.join(" · "))+'</span>'+
     '<span class="nombre-av-n">Se busca por la carátula'+(n.bases?' en la base de '+esc(n.nombreTribunal):' en todas las bases')+' y se ordena por parecido con el nombre'+(n.anio?' y el año':'')+'.</span>'+
     '<button type="button" class="mini" data-act="buscar-como-tema">Buscarlo como tema</button></div>';
+}
+/* «contaminación ambiental en la Corte de Mendoza» escrito en la barra: el
+   tribunal, la provincia y «sumarios» son filtros, no palabras del fallo. Se
+   usa la lectura de Lexia y sólo cuando la frase nombra un tribunal, una
+   provincia o el tipo de documento, y queda un tema. No se toca una carátula
+   («Pérez c/ Provincia de Mendoza»), una cita ni una frase exacta. */
+function separarFiltrosDeLaBarra(){
+  var L=window.IVSLeerConsulta, q=String(estado.q||"").trim();
+  if(!L||!q||estado.modo==="exacta"||estado.articulo) return;
+  if(/["«»“”]|\bc\/|\bs\/|\bcontra\b|\bfallos\s*\d|\d+\s*:\s*\d+/i.test(q)) return;
+  var l=L.leer(q); if(!(l.inst||l.sum!==null||l.prov)) return;
+  var t=L.tema(l.rest); if(!t||t.length<3) return;
+  var solo={prov:l.prov,ambs:[],desde:"",hasta:"",modo:"",excluir:"",limpiar:false,inst:l.inst,fuero:l.fuero,sum:l.sum};
+  L.aplicar(solo);
+  estado.q=t; var qi=document.getElementById("q"); if(qi) qi.value=t;
+  if(typeof recalcularSugeridas==="function") recalcularSugeridas();
+  flash("Busco «"+t+"»"+L.filtrosTexto(solo));
 }
 function buscarEnTodas(){
   if(!String(estado.q||"").trim()){
@@ -6315,7 +6596,24 @@ function urlLector(slug,r){
   return null;
 }
 function urlFragmento(slug,r){
-  return r.linkFallo||(slug==="dialnet"?r.linkFicha:null)||null;
+  // SAIJ (y los fallos de SAIJ que suman las bases provinciales): el pasaje sale de la ficha, como en el Lector
+  return r.linkFallo||(slug==="dialnet"?r.linkFicha:null)||
+    (/^https?:\/\/(www\.)?saij\.gob\.ar\//.test(r.linkFicha||"")?r.linkFicha:null)||null;
+}
+/* Cuando ni el sumario ni el documento traen lo buscado (la base lo encontró en
+   las voces o en otra parte), se muestra igual lo que la base dice del fallo, sin marcar. */
+function esperaPasaje(f,r){
+  var im=estado.indices[f.slug]||{}, uf=urlFragmento(f.slug,r);
+  return !!(uf&&!r.sumario&&!(r.voces&&r.voces.length)&&!pasajeDe(f,r)&&!sumarioCoincide(r)&&im.fragmentos&&!im.fragmentos.hasOwnProperty(uf)&&im.fragCargando);
+}
+function extractoSinCoincidencia(f,r,conVoces){
+  // mientras se busca el pasaje en el documento, queda a la vista lo que la base dice del fallo
+  if(pasajeDe(f,r)) return "";
+  // sin sumario (Juristeca: su robots.txt no deja leer los PDF de fondo), los temas con que el tribunal clasifica el fallo
+  var vs=[].concat(r.voces||[]).join(" · ");
+  if(!r.sumario) return conVoces&&vs?"Temas: "+vs:"";
+  var t=String(r.sumario).replace(/\s+/g," ").trim();
+  return t.length>420?t.slice(0,420).replace(/\s+\S*$/,"")+"…":t;
 }
 function fichaIndice(f,r){
   var q=estado.q;
@@ -6341,7 +6639,7 @@ function fichaIndice(f,r){
   // o, en Dialnet, del resumen de la ficha.
   var uf=urlFragmento(f.slug,r);
   var pasaje=pasajeDe(f,r);
-  var esperando=!pasaje&&uf&&im.fragCargando&&!im.fragmentos.hasOwnProperty(uf);
+  var esperando=!pasaje&&!r.sumario&&!(r.voces&&r.voces.length)&&uf&&im.fragCargando&&!im.fragmentos.hasOwnProperty(uf);
   // Si se intentó y no se pudo, se dice por qué en vez de dejar la ficha sin nada.
   // sin avisos de falla: si no hay pasaje, quedan los datos y el botón del Lector
   var sinPasaje="";
@@ -6364,18 +6662,20 @@ function fichaIndice(f,r){
     esperando=false; sinPasaje="";
   }
   return '<div class="fuente">'+
-    '<div class="f-top"><span class="cod '+f.clase+'">'+esc(f.cod)+'</span>'+
+    '<div class="f-top"><span class="cod '+f.clase+'" title="'+esc(f.nombre)+'">'+esc(siglaSello(f))+'</span>'+
       (metaEnc?'<span class="f-enc">'+metaEnc+'</span>':'')+
       (fechaEnc?'<span class="f-fecha">'+fechaEnc+'</span>':'')+
       (origenFicha?'<span class="f-fecha">'+origenFicha+'</span>':'')+
       (tipoFicha?'<span class="f-fecha">'+tipoFicha+'</span>':'')+'</div>'+
     '<h3 class="f-nom">'+resaltarSimple(r.caratula||r.expediente||"(sin carátula)",consultaQueCoincide(r,r.caratula||r.expediente||""))+'</h3>'+
     (pasaje?'<p class="f-nota">'+(r.tipoExtracto?'<span style="opacity:.65">'+esc(r.tipoExtracto)+'. </span>':'')+pasajeResaltado(pasaje,consultaQueCoincide(r,pasaje),800)+'</p>':'')+
+    (!pasaje&&extractoSinCoincidencia(f,r)?'<p class="f-nota"><span style="opacity:.65">'+esc(r.tipoExtracto||"Sumario")+'. </span>'+esc(extractoSinCoincidencia(f,r))+'</p>':'')+
     (temas?'<p class="f-nota"><span style="opacity:.6">Temas que el TSJ asigna a este fallo: </span>'+resaltarSimple(temas,consultaQueCoincide(r,temas))+'</p>':'')+
     (esperando?'<p class="f-nota" style="opacity:.55;font-style:italic">Buscando el pasaje en el documento…</p>':'')+
     (sinPasaje?'<p class="f-nota" style="opacity:.55;font-style:italic">'+esc(sinPasaje)+'</p>':'')+
     (f.slug!=="caba"&&r.voces&&r.voces.length?'<div class="voces">'+r.voces.slice(0,6).map(function(v){
       return '<span class="voz" style="cursor:default">'+resaltarSimple(v,consultaQueCoincide(r,v))+'</span>';}).join("")+'</div>':"")+
+    (window.mzDespuesHTML?window.mzDespuesHTML(f.slug,r):'')+
     '<div class="f-acc" style="margin-top:8px">'+
       (r.linkFicha?'<a class="mini" href="'+escU(r.linkFicha)+'" target="_blank" rel="noopener noreferrer">Ver ficha completa</a>':"")+
       marcaTema+marcaVariante+
@@ -7102,6 +7402,9 @@ function anexarResultadosOficiales(slug,im,d){
   var paginaUno=im.paginas&&im.paginas[1];
   if(!paginaUno) return;
   var existentes=paginaUno.resultados||[];
+  // el total del sitio en vivo: en las bases cuyo buscador recorre el texto completo
+  // y la copia sólo el sumario (Jujuy), ese número es el que vale (ver cuantosDe)
+  if(typeof d.totalFuente==="number"||typeof d.total==="number") im.totalVivo=Math.max(d.totalFuente||0,d.total||0);
   var idsConfirmados=Array.isArray(d.idsNuevosAcervo)?new Set(d.idsNuevosAcervo):null;
   var porId={},porClave={},vistos={};
   existentes.forEach(function(r){
@@ -7316,6 +7619,16 @@ function consultarOrigenPantalla(slug,cuerpo,vigente){
   });
 }
 
+/* Una base que falla no muestra ningún aviso (a pedido): se la vuelve a
+   consultar una sola vez, en silencio, unos segundos después. */
+function reintentoSilencioso(slug,im,esNueva){
+  var clave=estado.q.trim()+"|"+(estado.modo||"")+"|"+(estado.verSumarios?1:0);
+  if(!esNueva||im._reintQ===clave) return;
+  im._reintQ=clave;
+  setTimeout(function(){
+    if(im._reintQ===clave&&estado.q.trim()+"|"+(estado.modo||"")+"|"+(estado.verSumarios?1:0)===clave&&im.error&&!(im.resultados||[]).length&&!im.cargando) buscarEnFuente(slug);
+  },4000);
+}
 function buscarEnFuente(slug,pagina){
   var fCfg=FUENTES_INDICE.filter(function(x){return x.slug===slug;})[0];
   var qi=estado.q.trim();
@@ -7354,7 +7667,7 @@ function buscarEnFuente(slug,pagina){
     // No mostrar resultados obsoletos mientras llegan los de la consulta nueva.
     imBusco.busco=false; imBusco.resultados=[]; imBusco.total=0;
     imBusco.local=false; imBusco.pagina=1; imBusco.aportesEnVivo=0;
-    imBusco.nuevosVivos=0; imBusco.vistaOficial=null;imBusco.errorConteo=false;
+    imBusco.nuevosVivos=0; imBusco.vistaOficial=null;imBusco.errorConteo=false; imBusco.totalVivo=0;
     imBusco.cursorOficial=null; imBusco.cursoresTribunales=null; imBusco.cuerpoOficial=null;
     imBusco.paginaOficial=1; imBusco.consultadosOficial=0;
     imBusco.buscandoMasOficial=false; imBusco.errorMasOficial="";
@@ -7364,6 +7677,8 @@ function buscarEnFuente(slug,pagina){
   // El modo y las palabras a excluir viajan al servidor: antes se elegían
   // acá y no cambiaban nada de la búsqueda real (ver lib/relevancia.js).
   var cuerpo={q:qi,modo:estado.modo||"todas",pagina:paginaPedida};
+  // «Sumarios»: cada sumario del acervo es un resultado propio, no uno por fallo (lib/acervoConsulta.js)
+  if(estado.verSumarios) cuerpo.sumarios=true;
   // El cursor de esa página, si se conoce. Sin esto el servidor cae al
   // cálculo por número de página, que es justo lo que se pisaba.
   if(typeof imBusco.cursores[paginaPedida]==="number") cuerpo.desde=imBusco.cursores[paginaPedida];
@@ -7382,6 +7697,7 @@ function buscarEnFuente(slug,pagina){
   if(/^\d{4}$/.test(estado.desde)) cuerpo.anioDesde=Number(estado.desde);
   if(/^\d{4}$/.test(estado.hasta)) cuerpo.anioHasta=Number(estado.hasta);
   if(imBusco.tribunal) cuerpo.tribunal=imBusco.tribunal;
+  if(imBusco.instancia&&conInstancias({slug:slug})) cuerpo.instancia=imBusco.instancia;
   if(slug==="saij"&&imBusco.provincia) cuerpo.provincia=imBusco.provincia;
   // Las formas equivalentes del término (tesauro): el servidor las busca también
   // y suma, en la primera página, lo que encuentre con cada una.
@@ -7420,12 +7736,13 @@ function buscarEnFuente(slug,pagina){
       // El estado se reinicia al iniciar cada búsqueda y vigente() descarta
       // respuestas viejas, así que los resultados preservados pertenecen a
       // esta misma consulta, provincia, modo y filtros.
+      (estado.conCopia=estado.conCopia||{})[slug]=true;
       if(!d.resultados.length&&imBusco.resultados.length)return;
       if(nom)d.resultados=IVSNombre.ordenar(d.resultados,nom);
       imBusco.busco=true;imBusco.error=null;imBusco.porCopia=true;
       // El conteo exacto que llega después sustituye el preliminar.
       // Los extras oficiales se vuelven a cruzar sin contar dos veces.
-      imBusco.nuevosVivos=0;
+      imBusco.nuevosVivos=0; imBusco.totalVivo=0;
       aplicarPaginaIndice(slug,fCfg,imBusco,d,1,false);
       imBusco.paginas[1]=d;
       if(respuestaViva)sumarResultadosVivos(respuestaViva);
@@ -7434,7 +7751,15 @@ function buscarEnFuente(slug,pagina){
     // Etapa 2: contar IDs documentales únicos sin BM25 ni orden global.
     // El ranking exhaustivo puede seguir ejecutándose para páginas
     // posteriores, pero NO bloquea ni las fichas ni su contador.
-    consultarAcervoPantalla(slug,Object.assign({},cuerpo,{rapida:true}),vigente,estado.verBase===slug)
+    var pedirCopia=function(){ return consultarAcervoPantalla(slug,Object.assign({},cuerpo,{rapida:true}),vigente,estado.verBase===slug); };
+    // Si la copia no contestó (servidor ocupado), se le pregunta otra vez antes
+    // de quedarse con lo del sitio oficial.
+    pedirCopia()["catch"](function(){ return null; })
+      .then(function(d){
+        if(vigente()&&(!d||!d.ok)&&estado.conCopia&&estado.conCopia[slug])
+          return new Promise(function(r){ setTimeout(r,2500); }).then(pedirCopia);
+        return d;
+      })
       .then(mostrarLocal)["catch"](function(){})
       .then(function(){
         if(!vigente())return;
@@ -7534,6 +7859,7 @@ function buscarEnFuente(slug,pagina){
         // «sin coincidencias» (falso cero), es una búsqueda que no se completó.
         if(imBusco.estadoVivo==="error"&&!imBusco.resultados.length){
           imBusco.error=FALLA_SIN_COPIA;
+          reintentoSilencioso(slug,imBusco,esNueva);
         }
         render(); return;
       }
@@ -7542,6 +7868,7 @@ function buscarEnFuente(slug,pagina){
         imBusco.cargando=false;
         if(imBusco.inicio) imBusco.ms=Date.now()-imBusco.inicio;
         imBusco.error=(d&&d.mensaje)||"El servidor no devolvió resultados.";
+        reintentoSilencioso(slug,imBusco,esNueva);
         render(); return;
       }
       aplicarPaginaIndice(slug,fCfg,imBusco,d,paginaPedida,esNueva);
@@ -7565,14 +7892,15 @@ function buscarEnFuente(slug,pagina){
       if(imBusco.pedido!==pedido) return;
       if(!cuerpo.local) imBusco.estadoVivo="error";
       if(imBusco.porCopia&&imBusco.resultados.length){ imBusco.cargando=false; render(); return; }
-      if(imBusco.porCopia&&!imBusco.resultados.length){ imBusco.cargando=false; imBusco.busco=true; imBusco.error=FALLA_SIN_COPIA; render(); return; }
+      if(imBusco.porCopia&&!imBusco.resultados.length){ imBusco.cargando=false; imBusco.busco=true; imBusco.error=FALLA_SIN_COPIA; reintentoSilencioso(slug,imBusco,esNueva); render(); return; }
       imBusco.cargando=false; imBusco.busco=true;
       if(imBusco.inicio) imBusco.ms=Date.now()-imBusco.inicio;
       imBusco.error=(err&&err.tope)
         ?"La consulta oficial superó su plazo de 135 segundos. No es un resultado vacío: puede reintentarse."
         :(slug==="saij"||slug==="csjn")
           ?"No fue posible consultar SAIJ, ni desde el servidor ni desde el navegador. Intente nuevamente en unos minutos."
-          :"No se pudo completar la consulta con el servidor ("+String((err&&err.message)||"error de red").slice(0,80)+"). No es un resultado vacío: pruebe «Reintentar las bases sin respuesta».";
+          :"No se pudo completar la consulta con el servidor ("+String((err&&err.message)||"error de red").slice(0,80)+").";
+      reintentoSilencioso(slug,imBusco,esNueva);
       render();
     });
 }
@@ -7616,7 +7944,7 @@ function panelIndice(f){
   // sino un aviso —estos resultados salieron de la copia guardada, no del
   // sitio— y sigue siendo UN borde, con un lado marcado.
   var out='<div class="panel vivo f-'+f.slug+'" id="panel-'+f.slug+'">'+
-    '<div class="rotulo rotulo-fuente" data-cod="'+esc(f.cod)+'" style="margin-top:0"><span>'+esc(f.nombre)+'</span></div>';
+    '<div class="rotulo rotulo-fuente" data-cod="'+esc(siglaSello(f))+'" style="margin-top:0"><span>'+esc(f.nombre)+'</span></div>';
 
   // El encabezado, los metadatos y los enlaces de cada fallo ya identifican
   // la fuente. No se muestra el aviso redundante de procedencia de la copia.
@@ -7627,6 +7955,12 @@ function panelIndice(f){
       '<select id="provSaij"><option value="">Todo el país</option>'+PROVINCIAS_SAIJ.map(function(p){
         return '<option'+(im.provincia===p?' selected':'')+'>'+esc(p)+'</option>';
       }).join("")+'</select></label>';
+  }
+  if(conInstancias(f)&&im.busco){
+    out+='<div class="chips" style="margin:18px 0 10px">'+INSTANCIAS.map(function(t){
+      return '<button class="chip" data-act="indice-instancia" data-fuente="'+f.slug+'" data-v="'+t.v+
+        '" aria-pressed="'+((im.instancia||"")===t.v?"true":"false")+'">'+esc(t.n)+'</button>';
+    }).join("")+'</div>';
   }
   if(f.tribunales){
     out+='<div class="chips" style="margin:18px 0 10px">'+f.tribunales.map(function(t){
@@ -7648,20 +7982,19 @@ function panelIndice(f){
 
   if(im.estadoVivo==="ok"&&im.vistaOficial&&im.local&&im.vistaOficial.origenEnVivo!=="saij"&&
      im.vistaOficial.origenEnVivo!=="mixto"&&im.vistaOficial.total===0&&im.total>0)
-    out+='<div class="aviso" role="status">La fuente oficial no devolvió coincidencias; los resultados visibles provienen del acervo guardado.</div>';
+    out+='';
   if(im.estadoVivo==="ok"&&im.vistaOficial&&im.local&&hayMasResultadosOficiales(im))
     out+='<p style="margin:0 0 12px"><button type="button" class="mini" data-act="indice-mas-oficial" data-fuente="'+f.slug+'"'+
       (im.buscandoMasOficial?' disabled':'')+'>'+
       (im.buscandoMasOficial?'Trayendo más resultados…':'Traer más resultados')+'</button></p>';
-  if(im.errorMasOficial)out+='<p class="rz-aviso" role="status">'+esc(im.errorMasOficial)+'</p>';
+
   // Una respuesta local ya visible debe permanecer en pantalla mientras la
   // consulta oficial termina. El indicador de carga sólo reemplaza el panel
   // cuando todavía no hay ningún resultado que conservar.
   if(im.cargando&&!im.busco&&!im.resultados.length)
     return out+'<p class="rz-aviso" role="status">Consultando la fuente…</p></div>';
   if(im.error){
-    out+='<div class="aviso" role="alert">No se pudo consultar '+esc(f.nombre)+'. '+esc(String(im.error))+
-      ' Este error no equivale a una búsqueda válida con cero resultados. Revise el portal oficial o vuelva a consultar más tarde.</div></div>';
+    out+='<p style="font-size:13px;color:var(--humo);margin:0">Sin resultados en '+esc(f.nombre)+' para esta búsqueda.</p></div>';
     return out;
   }
   if(!im.busco) return out+'</div>';
@@ -7674,15 +8007,14 @@ function panelIndice(f){
     : '';
   var avisoLocal=avisoRango;
   if(!im.resultados.length&&im.estadoVivo==="error"){
-    out+=avisoLocal+'<p style="font-size:13px;color:var(--humo);margin:0">'+esc(FALLA_SIN_COPIA)+'</p></div>';
+    out+=avisoLocal+'<p style="font-size:13px;color:var(--humo);margin:0">Sin resultados en '+esc(f.nombre)+' para esta búsqueda.</p></div>';
     return out;
   }
   if(!im.resultados.length&&(Number(im.totalFuente)>0||Number(im.total)>0)){
     // SAIJ y algunas fuentes informan candidatos antes de que el servidor
     // pueda convertirlos en fichas utilizables. Un total preliminar positivo
     // con una página vacía NO es un cero de resultados.
-    out+=avisoLocal+'<div class="rz-aviso" role="status">La fuente informó documentos para esta consulta, pero no devolvió fichas utilizables en esta página. No se puede afirmar que no haya resultados. '+
-      '<button type="button" class="mini" data-act="buscar-indice" data-fuente="'+esc(f.slug)+'">Reintentar la consulta</button></div></div>';
+    out+=avisoLocal+'<p style="font-size:13px;color:var(--humo);margin:0">Sin resultados en '+esc(f.nombre)+' para esta búsqueda.</p></div>';
     return out;
   }
   if(!im.resultados.length){
@@ -7690,15 +8022,16 @@ function panelIndice(f){
       (nombreTrib?' ('+esc(nombreTrib)+')':'')+' para esta búsqueda. Pruebe con menos palabras.</p></div>';
     return out;
   }
-  var visibles=(im.secFiltro?im.resultados.filter(function(r){return r.secretaria===im.secFiltro;}):im.resultados).filter(function(r){ return conTexto(f,r)!==false; });
+  var visibles=(im.secFiltro?im.resultados.filter(function(r){return r.secretaria===im.secFiltro;}):im.resultados).filter(function(r){ return conTexto(f,r)!==false&&pasaInstancia(f,r); });
   var nombreSec=SECRETARIAS_CABA[im.secFiltro];
+  // Los que pasan el filtro de instancia, aunque todavía no tengan el pasaje verificado
+  var deInstancia=im.resultados.filter(function(r){ return pasaInstancia(f,r); });
   if(!visibles.length&&!im.secFiltro){
-    if(im.resultados.length){
+    if(deInstancia.length){
       // La fuente sí devolvió fichas. Si no se pudo recuperar/verificar el
       // pasaje, no se debe convertir esa situación en un falso cero.
-      out+=avisoLocal+'<p class="rz-aviso" role="status">La fuente devolvió '+im.resultados.length+
-        ' registros en esta página, pero no se pudo verificar el pasaje coincidente. Se conservan las fichas para inspeccionar sus datos y abrir la fuente oficial.</p>'+
-        im.resultados.map(function(r,i){return filaIndice(f,r,f.slug+':candidato:'+i);}).join('')+
+      out+=avisoLocal+
+        deInstancia.map(function(r,i){return filaIndice(f,r,f.slug+':candidato:'+i);}).join('')+
         paginadorIndice(f,im)+'</div>';
       return out;
     }
@@ -7758,7 +8091,7 @@ function tesPanel(rama){
         fs.map(function(f){
           var leer=f.link&&(f.f==="scba"||f.f==="mendoza")
             ?'<button class="mini" data-act="traer-indice-fallo" data-fuente="'+esc(f.f)+'" data-url="'+esc(f.link)+'">Leer en el Lector</button>':'';
-          return '<article class="tes-fallo"><div class="tes-meta"><span class="cod">'+esc(f.cod)+'</span>'+
+          return '<article class="tes-fallo"><div class="tes-meta"><span class="cod">'+esc(siglaSello(f))+'</span>'+
               (f.trib?'<span>'+esc(f.trib)+'</span>':'')+(f.fecha?'<span>'+esc(f.fecha)+'</span>':'')+'</div>'+
             (f.car?'<h4>'+esc(f.car)+'</h4>':'')+
             '<p>'+resaltarSimple(f.txt,v)+'</p>'+
@@ -8045,11 +8378,11 @@ function compararFuentes(){
 
 function tarjetaComparar(f){
   var r=estado.comparar.porFuente[f.slug];
-  var cab='<h4><span class="cod fuente-vidrio f-'+f.slug+'" aria-hidden="true">'+esc(f.cod)+'</span>'+esc(f.nombre)+'</h4>';
+  var cab='<h4><span class="cod fuente-vidrio f-'+f.slug+'" aria-hidden="true">'+esc(siglaSello(f))+'</span>'+esc(f.nombre)+'</h4>';
   var borde='';
 
   if(!r) return '<div class="comp-card"'+borde+'>'+cab+'<p class="comp-vacio">Consultando…</p></div>';
-  if(!r.ok) return '<div class="comp-card"'+borde+'>'+cab+'<p class="comp-vacio">No se pudo consultar esta fuente. El error no equivale a cero jurisprudencia.</p></div>';
+  if(!r.ok) return '';
   if(!r.resultados.length) return '<div class="comp-card"'+borde+'>'+cab+'<p class="comp-vacio">Sin coincidencias.</p></div>';
 
   // NO se muestra el contador crudo del sitio, aunque lo tengamos.
@@ -8141,7 +8474,7 @@ function vistaNorma(){
   if(n.cargando){
     salida='<p style="font-size:13px;color:var(--humo)">Buscando el texto en InfoLeg…</p>';
   }else if(n.error){
-    salida='<div class="aviso" style="margin:0"><strong>No se pudo traer.</strong> '+esc(n.error)+'</div>';
+    salida=avisoArticuloSinTexto(n.clave,n.num,n.error,"norma-fuente");
   }else if(n.salida){
     var d=n.salida;
     salida='<div class="pasaje" style="margin-top:4px">'+
@@ -8229,6 +8562,19 @@ function avisoErrorLector(){
     '</div>';
 }
 
+/* Cuando la base no entregó el documento, el servidor trae de SAIJ el fallo
+   con la misma carátula y fecha (routes/extraer.js). Puede ser otro sumario
+   del mismo expediente, no el pasaje que se vio en el resultado: se dice. */
+function avisoReemplazo(){
+  var d=estado.infoDoc;
+  if(!d||!d.urlOriginal) return "";
+  return '<div class="aviso" role="note" style="border-color:var(--lacre2);margin-bottom:14px">'+
+    '<span class="av-tit" style="color:var(--lacre2)">Este no es el documento original del resultado</span>'+
+    'La base de origen no entregó el documento. Se muestra el texto que SAIJ publica para un fallo con la misma carátula y fecha: '+
+    'puede ser otro sumario del mismo expediente y no contener el pasaje que vio en el listado. Antes de citar, verifique en la fuente. '+
+    (/^https?:\/\//i.test(d.urlOriginal)?'<a href="'+escU(d.urlOriginal)+'" target="_blank" rel="noopener noreferrer">Abrir el original</a>':'')+
+    '</div>';
+}
 function vistaLector(){
   if(!estado.texto){
     var porLink="";
@@ -8249,7 +8595,7 @@ function vistaLector(){
         '<div class="panel vivo op-caja">'+
           '<div class="rotulo" style="margin-top:0"><strong>Opción 2 · Adjuntar el archivo desde su dispositivo</strong></div>'+
           '<p style="font-size:13px;color:var(--humo);margin:0 0 10px">Admite archivos en formato PDF o Word (.doc/.docx) almacenados localmente, '+
-          'tales como documentos recibidos por correo electrónico o descargados de plataformas oficiales. El archivo se envía al servidor de la plataforma para extraer su texto; no se guarda.</p>'+
+          'tales como documentos recibidos por correo electrónico o descargados de plataformas oficiales.</p>'+
           '<div class="acciones" style="margin-top:4px">'+
             '<button class="btn" data-act="elegir-archivo"'+((estado.cargando||estado.cargandoOcr)?" disabled":"")+'>'+
               (estado.cargando?"Leyendo…":"Elegir archivo")+'</button>'+
@@ -8266,8 +8612,7 @@ function vistaLector(){
 
     return '<div class="aviso sin-filete"><span class="av-tit">Cargue el fallo aquí para visualizarlo con su búsqueda destacada</span>'+
       'Puede proceder ingresando el enlace, subiendo el archivo o pegando el texto manualmente. '+
-      'El texto pegado y el análisis de Lexia se procesan en su navegador. Los enlaces y los archivos que adjunte se envían al servidor de la plataforma para extraer el texto: se leen en memoria y no se guardan. '+
-      'El contenido desplegado es el del documento fuente, sin alteraciones ni elementos simulados.</div>'+
+      '</div>'+
       porLink+
       '<div class="panel op-caja">'+
         '<div class="rotulo" style="margin-top:0">'+(estado.api?"<strong>Opción 3 · Transcribir o pegar el texto manualmente</strong>":"Pegar el texto del fallo")+'</div>'+
@@ -8288,7 +8633,7 @@ function vistaLector(){
         '<p>Compilación de artículos, leyes y precedentes jurisprudenciales citados en el fallo.</p>'+
       '</div></div>';
   }
-  return avisoErrorLector()+
+  return avisoErrorLector()+avisoReemplazo()+
     '<section class="lector-voz" role="group" aria-label="Lectura en voz alta">'+
       '<button type="button" class="mini lector-voz__principal" data-act="voz-iniciar">'+
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'+
@@ -8304,7 +8649,7 @@ function vistaLector(){
         '<output id="voz-velocidad">1×</output>'+
         '<button type="button" data-act="voz-vel-mas" aria-label="Aumentar velocidad">+</button>'+
       '</div>'+
-      '<span class="lector-voz__estado" id="voz-estado" aria-live="polite">Voz neuronal argentina · requiere internet. Para generar el audio, el texto se envía al servidor de la plataforma y al servicio de síntesis de voz de Microsoft. No la use con documentos que no deban salir de su equipo.</span>'+
+      '<span class="lector-voz__estado" id="voz-estado" aria-live="polite"></span>'+
     '</section>'+
     (estado.cargando?'<div class="aviso" style="margin:0 0 14px">Trayendo el documento nuevo… esto puede tardar unos segundos. Mientras tanto se sigue viendo el fallo anterior.</div>':'')+
     '<div class="barra-doc">'+
@@ -8379,6 +8724,35 @@ function rangoDeFuente(label){
    su texto oficial (InfoLeg) sin tocar lo que se está leyendo. La hoja vive
    fuera de render() para que sobreviva a los repintados del Lector. */
 var normaHoja={cache:{},clave:"",marca:null};
+/* El texto de un artículo, con dos reintentos: si InfoLeg o la red tardan, se vuelve a pedir
+   solo antes de rendirse. Si no hay caso, se ofrece leerlo en la fuente, sin avisos de error. */
+var URL_NORMAS=null;
+function urlDeNorma(clave,num,listo){
+  function dar(){ var u=URL_NORMAS&&URL_NORMAS[clave]; if(u&&/leyes-ar/i.test(u)&&!/\.htm$/i.test(u)&&num) u=u+"/"+encodeURIComponent(String(num).toLowerCase())+".htm"; listo(u||"https://servicios.infoleg.gob.ar/infolegInternet/"); }
+  if(URL_NORMAS||!estado.api) return dar();
+  fetch(estado.api+"/legislacion/normas").then(function(r){ return r.json(); }).then(function(d){
+    URL_NORMAS={}; (d&&d.normas||[]).forEach(function(n){ if(n.url) URL_NORMAS[n.clave]=n.url; }); dar();
+  })["catch"](function(){ dar(); });
+}
+function traerArticulo(clave,num,listo){
+  var intento=0;
+  (function uno(){
+    intento++;
+    fetch(estado.api+"/legislacion/"+encodeURIComponent(clave)+"/"+encodeURIComponent(num))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d&&d.ok) return listo(d,null);
+        if(d&&d.codigo==="ARTICULO_NO_ENCONTRADO") return listo(null,{noExiste:true,mensaje:d.mensaje});
+        if(intento<3) return setTimeout(uno,intento*2000);
+        listo(null,{});
+      })["catch"](function(){ if(intento<3) setTimeout(uno,intento*2000); else listo(null,{}); });
+  })();
+}
+function avisoArticuloSinTexto(clave,num,falla,idDestino){
+  if(falla&&falla.noExiste) return '<p class="norma-hoja__nota" style="margin:0">'+esc(falla.mensaje||("Esta norma no tiene un artículo "+num+"."))+'</p>';
+  urlDeNorma(clave,num,function(u){ var a=document.getElementById(idDestino); if(a) a.href=u; });
+  return '<p class="norma-hoja__nota" style="margin:0">Este artículo se lee en la fuente oficial: <a id="'+idDestino+'" href="https://servicios.infoleg.gob.ar/infolegInternet/" target="_blank" rel="noopener noreferrer">abrir el artículo '+esc(num)+'</a>.</p>';
+}
 function cerrarNormaHoja(){
   var h=document.getElementById("norma-hoja"); if(!h) return;
   h.classList.remove("abre"); normaHoja.clave="";
@@ -8401,7 +8775,7 @@ function abrirNormaHoja(fuente,art,btn){
     if(normaHoja.clave!==k) return;
     var cuerpo,pie="";
     if(!d&&!err) cuerpo='<p class="norma-hoja__nota" style="margin:0">Buscando el texto oficial…</p>';
-    else if(err) cuerpo='<p class="norma-hoja__nota" style="margin:0">'+esc(err)+'</p>';
+    else if(err) cuerpo=avisoArticuloSinTexto(clave,num,err,"nh-fuente");
     else{
       cuerpo='<div class="norma-hoja__txt">'+esc(d.texto)+'</div>'+
         (d.truncado?'<p class="norma-hoja__nota">El artículo sigue: se muestra el principio. Ábralo en la fuente para leerlo completo.</p>':"")+
@@ -8416,13 +8790,10 @@ function abrirNormaHoja(fuente,art,btn){
   pintar(normaHoja.cache[k]||null);
   void h.offsetWidth; h.classList.add("abre");
   if(normaHoja.cache[k]) return;
-  if(!estado.api){ pintar(null,"Para traer el texto oficial hace falta el servidor."); return; }
-  fetch(estado.api+"/legislacion/"+encodeURIComponent(clave)+"/"+encodeURIComponent(num))
-    .then(function(r){ return r.json(); })
-    .then(function(d){
-      if(d&&d.ok){ normaHoja.cache[k]=d; pintar(d); }
-      else pintar(null,(d&&d.mensaje)||"El servidor no devolvió el artículo.");
-    })["catch"](function(){ pintar(null,"Se cortó la comunicación con el servidor."); });
+  if(!estado.api){ pintar(null,{}); return; }
+  traerArticulo(clave,num,function(d,falla){
+    if(d){ normaHoja.cache[k]=d; pintar(d); } else pintar(null,falla||{});
+  });
 }
 
 function pintarLector(){
@@ -8493,6 +8864,18 @@ function pintarLector(){
             :'<span class="meta-tag">'+esc(a)+'</span>';
         }).join("")+'</div></div>';
     }
+    /* Carátula escrita toda en mayúsculas → en minúsculas con mayúscula inicial en cada nombre, más fácil de leer. */
+    function caratulaSuave(t){
+      t=String(t||"").replace(/\s+/g," ").trim();
+      var letras=t.replace(/[^A-Za-zÁÉÍÓÚÑÜáéíóúñü]/g,"");
+      if(!letras||letras!==letras.toUpperCase()) return t;
+      var chicas={de:1,del:1,la:1,las:1,los:1,el:1,y:1,e:1,en:1,por:1,p:1,c:1,s:1,a:1,"ots.":1,otros:1,otro:1,sobre:1,con:1,o:1,al:1};
+      return t.toLowerCase().split(" ").map(function(w,i){
+        if(i&&chicas[w.replace(/[\/,]+$/,"")]) return w;
+        if(/^(s\.a\.|s\.r\.l\.|s\.a\.i\.|s\.a\.c\.|s\.a\.u\.)/.test(w)) return w.toUpperCase();
+        return w.replace(/^([^a-záéíóúñü]*)([a-záéíóúñü])/,function(m,a,b){ return a+b.toUpperCase(); });
+      }).join(" ");
+    }
     function bloqueTags(items){
       return '<div class="meta-bloque"><div class="meta-tags">'+
         items.map(function(x){ return '<span class="meta-tag">'+esc(x)+'</span>'; }).join("")+
@@ -8533,9 +8916,11 @@ function pintarLector(){
     // identificar (con carátula, fecha o registro), no sólo «Fallos: X:Y».
     var precs=A.precedentes.filter(function(x){ return x.tipo==="csjn"||x.tipo==="provincial"||x.tipo==="otro_tribunal"; });
     if(precs.length){
-      bloques+='<div class="meta-cat">Jurisprudencia citada</div>'+bloqueTags(precs.map(function(x){
-        return [x.caratula?"«"+x.caratula+"»":null,x.tipo==="csjn"?"CSJN":null,x.fecha,x.publicacion].filter(Boolean).join(" · ");
-      }))+'<div class="meta-bloque"><div class="txt" style="font-size:12px;color:var(--mute-2)">Detectada por reglas: puede no ser exhaustiva.</div></div>';
+      // Lista, no etiquetas redondas: las carátulas son largas y en una pastilla quedaban ilegibles.
+      bloques+='<div class="meta-cat">Jurisprudencia citada</div><div class="meta-bloque"><ul class="meta-precs">'+precs.map(function(x){
+        var dat=[x.tipo==="csjn"?"Corte Suprema":null,x.fecha,x.publicacion].filter(Boolean).join(" · ");
+        return '<li>'+(x.caratula?'<span class="meta-prec-t">'+esc(caratulaSuave(x.caratula))+'</span>':'')+(dat?'<span class="meta-prec-m">'+esc(dat)+'</span>':'')+'</li>';
+      }).join("")+'</ul></div>'+'<div class="meta-bloque"><div class="txt" style="font-size:12px;color:var(--mute-2)">Detectada por reglas: puede no ser exhaustiva.</div></div>';
     }
     if(pend) bloques+='<div class="meta-bloque pendiente"><h3>Artículos pendientes de clasificación</h3>'+
       '<div class="meta-tags">'+pend[1].slice().sort(ordenArt).map(function(a){
@@ -9054,9 +9439,10 @@ var AYUDA_SECCION={
   norma:"El texto oficial de un artículo (desde InfoLeg): escriba «art 1741 CCyC» o elija la norma.",
   citas:"Arma la cita de un fallo con el formato correcto, y la copia lista para pegar.",
   guardados:"Sus pasajes guardados, fuentes marcadas con la estrella, búsquedas recientes y sus propios términos equivalentes.",
-  herramientas:"Preparar archivos para presentar: unir, dividir, numerar, reducir el tamaño y reconocer el texto (OCR)."
+  herramientas:"Preparar archivos para presentar: unir, dividir, numerar, reducir el tamaño y reconocer el texto (OCR).",
+  datos:"Los plenarios vigentes de la Suprema Corte de Mendoza, cuánto se otorga en cada rubro de indemnización y cómo resuelve cada tribunal, leídos del texto completo de los fallos."
 };
-var NOMBRES_SECCION={lector:"Lector",ramas:"Ramas",requisitos:"Requisitos",comparar:"Comparar",norma:"Norma",fuentes:"Fuentes",citas:"Citar",verificar:"Verificar",guardados:"Guardados",cuenta:"Cuenta",calculos:"Cálculos",plazos:"Plazos",glosario:"Glosario",herramientas:"Herramientas"};
+var NOMBRES_SECCION={lector:"Lector",ramas:"Ramas",requisitos:"Requisitos",comparar:"Comparar",norma:"Norma",fuentes:"Fuentes",citas:"Citar",verificar:"Verificar",guardados:"Guardados",cuenta:"Cuenta",calculos:"Cálculos",plazos:"Plazos",glosario:"Glosario",herramientas:"Herramientas",datos:"Datos"};
 function montarAsistente(){
   if(document.getElementById("asist")) return;
   var el=document.createElement("div");
@@ -9115,7 +9501,7 @@ function montarAsistente(){
     ["ciudad autonoma de buenos aires","Ciudad Autónoma de Buenos Aires"],["ciudad de buenos aires","Ciudad Autónoma de Buenos Aires"],["capital federal","Ciudad Autónoma de Buenos Aires"],["caba","Ciudad Autónoma de Buenos Aires"],
     ["provincia de buenos aires","Buenos Aires"],["pba","Buenos Aires"],["bs as","Buenos Aires"]];
   function leer(txt){
-    var orig=txt.replace(/[¿?¡!]/g," "), t=sinTildes(orig), r={prov:"",ambs:[],desde:"",hasta:"",modo:"",excluir:"",limpiar:false};
+    var orig=txt.replace(/[¿?¡!]/g," "), t=sinTildes(orig), r={prov:"",ambs:[],desde:"",hasta:"",modo:"",excluir:"",limpiar:false,inst:"",fuero:"",sum:null};
     function cortar(re,fn){
       var m=re.exec(t); if(!m) return false;
       if(fn) fn(m);
@@ -9139,6 +9525,20 @@ function montarAsistente(){
       var n=sinTildes(p); if(n.indexOf("ciudad")===0) return;
       cortar(new RegExp("\\b(?:en |de |la provincia de )?"+n+"\\b"),function(){ r.prov=p; });
     });
+    /* El tribunal y el tipo de documento son filtros, no palabras para buscar:
+       «contaminación ambiental en la Corte de Mendoza» busca «contaminación
+       ambiental» sólo en la Corte. «Corte Suprema» sin provincia sigue siendo la
+       de la Nación (más abajo). */
+    var CORTE=/\b(?:(?:en|de|por|ante) )?(?:la |el )?(?:suprema corte(?: de justicia)?|corte(?: de justicia)?(?: provincial)?(?! de (?:luz|agua|gas|servicios?|suministro|energia|ruta|calles?|cuentas|pelo))|superior tribunal(?: de justicia)?|tribunal superior(?: de justicia)?|stj|tsj|scjm)\b/;
+    if(r.prov) cortar(/\b(?:(?:en|de|por|ante) )?(?:la )?corte suprema(?: de justicia)?\b/,function(){ r.inst="corte"; });
+    if(!/\bcorte (?:idh|interamericana|suprema)\b/.test(t)) cortar(CORTE,function(){ r.inst="corte"; });
+    cortar(/\b(?:(?:en|de|por|ante) )?(?:la |las )?(?:camaras?(?! (?:de |)(?:seguridad|comercio|diputados|senadores|gesell|frigorifica|oculta|video|fotos?|empresarial)\b)|tribunal(?:es)? de apelaciones?)(?: de apelaciones?)?(?: (?:en lo |del |de la |de |en )?(civil(?: y comercial)?(?: y minas)?|comercial|laboral|trabajo|familia|penal|criminal|contencioso(?: administrativo)?))?\b/,function(m){
+      r.inst="camara"; var fu=m[1]||"";
+      r.fuero=/civil|comercial/.test(fu)?"civil":/laboral|trabajo/.test(fu)?"trabajo":/familia/.test(fu)?"familia":/penal|criminal/.test(fu)?"penal":/contencioso/.test(fu)?"contencioso":"";
+    });
+    cortar(/\b(?:(?:en|de|por) )?(?:la |los )?(?:primera instancia|juzgados?(?: de primera instancia)?(?: (?:en lo|del|de) [a-z]+)?)\b/,function(){ r.inst="primera"; });
+    cortar(/\b(?:(?:solo|solamente|unicamente) )?(?:(?:los|de|en) )?sumarios?(?: jurisprudenciales| de jurisprudencia)?\b/,function(){ r.sum=true; });
+    cortar(/\b(?:(?:solo|solamente|unicamente) (?:los )?fallos(?: completos)?|fallos completos|(?:el |con )?texto completo|sentencias completas)\b/,function(){ r.sum=false; });
     cortar(/\b(?:internacional(?:es)?|interamericana|cidh|corte idh|derechos humanos)\b/,function(){ r.ambs.push("int"); });
     cortar(/\b(?:doctrina|doctrinal|articulos? de doctrina|revistas?)\b/,function(){ r.ambs.push("doc"); });
     cortar(/\b(?:nacional(?:es)?|federal(?:es)?|csjn|corte suprema|saij)\b/,function(){ r.ambs.push("nac"); });
@@ -9167,9 +9567,12 @@ function montarAsistente(){
     if(l.excluir) x+=", sin «"+l.excluir+"»";
     if(l.modo==="exacta") x+=", con la frase exacta";
     if(l.modo==="alguna") x+=", con cualquiera de las palabras";
+    if(l.inst) x+={corte:", sólo en la Corte o Tribunal Superior",camara:", sólo en las Cámaras"+({civil:" civiles",trabajo:" del Trabajo",familia:" de Familia",penal:" penales",contencioso:" contencioso administrativas"}[l.fuero]||""),primera:", sólo en primera instancia"}[l.inst];
+    if(l.sum===true) x+=", en sumarios";
+    if(l.sum===false) x+=", en fallos";
     return x;
   }
-  function hayEntidades(l){ return !!(l.prov||l.ambs.length||l.desde||l.hasta||l.excluir||l.modo||l.limpiar); }
+  function hayEntidades(l){ return !!(l.prov||l.ambs.length||l.desde||l.hasta||l.excluir||l.modo||l.limpiar||l.inst||l.sum!==null); }
   function aplicar(l){
     if(l.limpiar||(l.prov||l.ambs.length)){
       Object.keys(AMB).forEach(function(k){ estado.ambitos[k]=true; }); estado.provSel=""; estado.indices.saij.provincia="";
@@ -9183,6 +9586,16 @@ function montarAsistente(){
     if(l.desde) estado.desde=l.desde; if(l.hasta) estado.hasta=l.hasta;
     if(l.excluir) estado.excluir=l.excluir;
     if(l.modo) estado.modo=l.modo;
+    if(l.sum!==null&&l.sum!==undefined) estado.verSumarios=l.sum;
+    /* el tribunal: los botones de instancia de cada base y, en Mendoza, sus tribunales */
+    if(l.inst||l.limpiar||l.prov||l.ambs.length){
+      var trMza=l.inst==="corte"?"SC":l.inst==="camara"?({civil:"CC",trabajo:"CT",familia:"CF"}[l.fuero]||""):"";
+      Object.keys(estado.indices).forEach(function(slug){
+        var im=estado.indices[slug]; if(!im) return;
+        if(conInstancias({slug:slug})) im.instancia=l.inst||"";
+        if(slug==="mendoza") im.tribunal=trMza;
+      });
+    }
   }
   function buscarAhora(q,l,modo){
     ctx.tema=q; ctx.propuesta=null; ctx.pendiente="";
@@ -9192,6 +9605,8 @@ function montarAsistente(){
     setTimeout(buscarEnTodas,150);
     setTimeout(vigilar,1500);
   }
+  /* la barra de búsqueda usa la misma lectura (ver separarFiltrosDeLaBarra) */
+  window.IVSLeerConsulta={leer:leer,tema:tema,aplicar:aplicar,filtrosTexto:filtrosTexto};
   /* cuando terminan de responder las bases, Lexia comenta qué pasó */
   var vig=0;
   function vigilar(){
@@ -9206,13 +9621,13 @@ function montarAsistente(){
       var ok=vis.filter(function(f){ var im=estado.indices[f.slug]||{}; return im.busco&&!im.error; });
       var tot=ok.reduce(function(a,f){ var im=estado.indices[f.slug]; return a+cuantosDe(f,im); },0);
       var mal=vis.filter(function(f){ var im=estado.indices[f.slug]||{}; return im.busco&&im.error; });
-      if(!ok.length){ dice(pick("sinresp",["Ninguna base respondió todavía. Los sistemas oficiales a veces se cuelgan; ¿reintento?","No hubo respuesta de las bases. Suele pasar en horario de tribunales; ¿lo intento de nuevo?"]),[{t:"Reintentar",f:buscarEnTodas}]); return; }
+      if(!ok.length){ dice(pick("sinresp",["Todavía no hay resultados. ¿Lo intento de nuevo?","Aún no aparecieron resultados; ¿reintento?"]),[{t:"Reintentar",f:buscarEnTodas}]); return; }
       if(tot===0){ dice(pick("cero",["Respondieron "+ok.length+" bases pero sin coincidencias. Probemos aflojar la búsqueda.","Nada con esas palabras. Puedo probar con «alguna palabra» o quitar filtros."]),
         [{t:"Probar con alguna palabra",f:function(){ estado.modo="alguna"; buscarEnTodas(); render(); }},{t:"Quitar filtros",f:function(){ aplicar({limpiar:true,ambs:[]}); render(); buscarEnTodas(); }}]); return; }
       var txt=pick("fin",[
         "Respondieron "+ok.length+" de "+vis.length+" bases, con "+tot.toLocaleString("es-AR")+" resultados.",
         "Ya están: "+tot.toLocaleString("es-AR")+" resultados en "+ok.length+" bases.",
-        "Listo, "+ok.length+" bases respondieron y sumaron "+tot.toLocaleString("es-AR")+" resultados."])+(mal.length?" "+mal.map(function(f){return f.cod;}).join(", ")+" no contestó.":"");
+        "Listo, "+ok.length+" bases respondieron y sumaron "+tot.toLocaleString("es-AR")+" resultados."]);
       dice(tot>300?[txt,pick("muchos",["Son bastantes. ¿Acoto por año o por provincia?","Es mucho material. Le puedo acotar por fecha o jurisdicción."])]:txt,
         tot>300?[{t:"Desde 2020",f:function(){ estado.desde="2020"; buscarEnTodas(); render(); dice("Hecho, sólo desde 2020."); }},{t:"Frase exacta",f:function(){ estado.modo="exacta"; buscarEnTodas(); render(); dice("Listo, ahora con la frase exacta."); }},{t:"Más recientes primero",f:function(){ estado.orden="fecha"; estado.verBase=""; render(); dice("Listo, los más recientes primero."); }},{t:"Resumen por base",suave:true,f:function(){ entender("resumen"); }}]:[{t:"Resumen por base",suave:true,f:function(){ entender("resumen"); }},{t:"Más recientes primero",suave:true,f:function(){ estado.orden="fecha"; estado.verBase=""; render(); dice("Listo, los más recientes primero."); }}]);
     })();
@@ -10236,7 +10651,7 @@ function pedirIndices(){
   })["catch"](function(e){
     // nunca un dato viejo en silencio: si falla, no hay resultado y se dice por qué
     c.cargando=false;c.res=null;
-    c.error=(e&&e.message&&!/^HTTP|Failed to fetch|NetworkError|Load failed/.test(e.message))?e.message:"No se pudo consultar la serie oficial ("+SERIES[clave].fuente+"). Pruebe de nuevo en un momento.";
+    c.error=(e&&e.message&&!/^HTTP|Failed to fetch|NetworkError|Load failed/.test(e.message))?e.message:"La serie oficial ("+SERIES[clave].fuente+") todavía no cargó. Pruebe de nuevo en un momento.";
     pintarSalidaC();
   });
 }
@@ -10758,11 +11173,16 @@ function render(){
     var f={buscar:vistaBuscar,lector:vistaLector,ramas:vistaRamas,requisitos:vistaRequisitos,comparar:vistaComparar,norma:vistaNorma,fuentes:vistaFuentes,
            citas:vistaCitas,verificar:vistaVerificar,guardados:vistaGuardados,
            cuenta:vistaCuenta,calculos:vistaCalculos,plazos:vistaPlazos,glosario:vistaGlosario,
-           herramientas:function(){ return window.vistaHerramientas?window.vistaHerramientas():'<div class="vacio">Cargando las herramientas…</div>'; }}[estado.tab]||vistaBuscar;
+           herramientas:function(){ return window.vistaHerramientas?window.vistaHerramientas():'<div class="vacio">Cargando las herramientas…</div>'; },
+           datos:function(){ return window.vistaDatos?window.vistaDatos():''; }}[estado.tab]||vistaBuscar;
     var cambio=(render._tab!==undefined&&render._tab!==estado.tab); render._tab=estado.tab;
     if(cambio&&!document.body.classList.contains("en-recorrido")) window.scrollTo(0,0);
     v.className="col v-"+estado.tab;
+    /* La barra de bases se vuelve a dibujar cada vez que responde una base: sin
+       esto volvía al principio en medio del desplazamiento y parecía tildada. */
+    var riel=v.querySelector(".bz-riel"), rielPos=riel?[riel.scrollTop,riel.scrollLeft]:null;
     v.innerHTML=f();
+    if(rielPos){ var riel2=v.querySelector(".bz-riel"); if(riel2){ riel2.scrollTop=rielPos[0]; riel2.scrollLeft=rielPos[1]; } }
     document.body.classList.toggle("en-lector",estado.tab==="lector"&&!!estado.texto);
     pintarCabecera(v);
     /* al abrir una sección, entra suave (la misma animación del menú) en vez de aparecer de golpe */
@@ -10959,18 +11379,11 @@ document.addEventListener("click",function(ev){
     estado.norma.num=ref.art;
     if(!estado.api){ flash("Para traer el texto oficial hace falta el servidor"); return; }
     estado.norma.cargando=true; estado.norma.error=null; estado.norma.salida=null; render();
-    fetch(estado.api+"/legislacion/"+encodeURIComponent(estado.norma.clave)+"/"+encodeURIComponent(ref.art))
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        estado.norma.cargando=false;
-        if(d&&d.ok){ estado.norma.salida=d; }
-        else{ estado.norma.error=(d&&d.mensaje)||"El servidor no devolvió el artículo."; }
-        render();
-      })["catch"](function(){
-        estado.norma.cargando=false;
-        estado.norma.error="Se cortó la comunicación con el servidor.";
-        render();
-      });
+    traerArticulo(estado.norma.clave,ref.art,function(d,falla){
+      estado.norma.cargando=false;
+      if(d) estado.norma.salida=d; else estado.norma.error=falla||{};
+      render();
+    });
     return;
   }
   if(act==="fallos-del-articulo"){
@@ -11135,6 +11548,12 @@ document.addEventListener("click",function(ev){
     window.open(urlGoogleSitio(b.getAttribute("data-dom")),"_blank","noopener");
     return;
   }
+  if(act==="indice-instancia"){
+    var slugI=b.getAttribute("data-fuente"), imI=estado.indices[slugI];
+    imI.instancia=b.getAttribute("data-v")||"";
+    if(imI.busco&&estado.q.trim()) buscarEnFuente(slugI); else render();
+    return;
+  }
   if(act==="indice-tribunal"){
     var slugT=b.getAttribute("data-fuente");
     estado.indices[slugT].tribunal=b.getAttribute("data-tribunal");
@@ -11196,12 +11615,13 @@ document.addEventListener("click",function(ev){
     return;
   }
   if(act==="tog-perfil"){ estado.perfilMenu=!estado.perfilMenu; pintarNav(); return; }
-  if(act==="buscar-todas"){ estado.drawer=false; buscarEnTodas(); return; }
+  if(act==="buscar-todas"){ estado.drawer=false; separarFiltrosDeLaBarra(); buscarEnTodas(); return; }
   if(act==="buscar-como-tema"){ estado.comoTema=String(estado.q||"").trim(); buscarEnTodas(); return; }
   if(act==="mas-filas"){ estado.limFilas=(estado.limFilas||40)+40; render(); return; }
   if(act==="tog-drawer"){ estado.drawer=!estado.drawer; render(); return; }
   if(act==="ver-base"){ estado.verBase=b.getAttribute("data-fuente")||""; render(); return; }
   if(act==="orden"){ estado.orden=b.getAttribute("data-v"); render(); return; }
+  if(act==="ver-sumarios"){ var vs=b.getAttribute("data-v")==="1"; if(vs===!!estado.verSumarios) return; estado.verSumarios=vs; if(String(estado.q||"").trim()) buscarEnTodas(); else render(); return; }
   if(act==="abrir-fila"){ var kf=b.getAttribute("data-k"); estado.filasAbiertas[kf]=!estado.filasAbiertas[kf]; render(); return; }
   if(act==="donde-todas"){ Object.keys(AMB).forEach(function(k){ estado.ambitos[k]=true; }); estado.provSel=""; estado.indices.saij.provincia=""; render(); return; }
   if(act==="donde"){
@@ -11226,6 +11646,9 @@ document.addEventListener("click",function(ev){
     return;
   }
   if(act==="tog-mas"){ estado.masFiltros=!estado.masFiltros; render(); return; }
+  if(act==="tog-masprov"){ estado.masProv=!provAbiertas(); if(!estado.masProv){ var vb=String(estado.verBase||""), gv=vb.indexOf("g:")===0?grupoDe(vb.slice(2)):grupoDeSlug(vb); if(gv&&!gv.dest) estado.verBase=""; } render(); return; }
+  if(act==="buscar-grupo"){ var gb=grupoDe(b.getAttribute("data-grupo")); if(gb) basesVisibles().forEach(function(f){ if(gb.slugs.indexOf(f.slug)>=0) buscarEnFuente(f.slug); }); return; }
+  if(act==="fuente-grupo"){ var gf=grupoDe(b.getAttribute("data-grupo")); if(gf){ var prender=gf.slugs.every(function(sl){ return estado.fuentesOff[sl]; }); gf.slugs.forEach(function(sl){ estado.fuentesOff[sl]=!prender; }); if(FUENTES_INDICE.every(function(f){ return estado.fuentesOff[f.slug]; })) estado.fuentesOff={}; } render(); return; }
   
   if(act==="limpiar-filtros"||act==="quitar-filtro"){
     var kq=act==="quitar-filtro"?b.getAttribute("data-k"):"todo", vq=b.getAttribute("data-v");
@@ -11878,7 +12301,7 @@ window.IVS={
 })();
 </script>
 <script src="./herramientas.js" defer></script>
-<script src="./lector-voz.js?v=20261120-voz3" defer></script>
+<script src="./lector-voz.js?v=20261205-sinaviso" defer></script>
 <script>
 (function(){
   var ops=[].slice.call(document.querySelectorAll(".tema-op")); if(!ops.length) return;

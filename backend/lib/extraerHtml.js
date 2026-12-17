@@ -46,13 +46,25 @@ function textoDeBloques(doc) {
 
   const vistos = new Set();
   const partes = [];
+  // El texto propio de un bloque incluye lo que está dentro de etiquetas de
+  // línea (<span>, <b>, <i>, <a>, <font>…): antes sólo se tomaban los nodos de
+  // texto directos y un «Que, con<span>tra dicho pronunciamiento…</span>» de la
+  // Corte quedaba «Que, con», y se perdía el resto del considerando.
+  const ES_BLOQUE = /^(P|DIV|LI|TD|TH|H[1-6]|BLOCKQUOTE|PRE|ARTICLE|SECTION|TR|TABLE|TBODY|THEAD|UL|OL|DL|BR)$/;
+  const textoPropio = (el) => {
+    let t = '';
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) t += n.textContent;
+      else if (n.nodeType === 1) {
+        if (n.tagName === 'BR') t += '\n';
+        else if (!ES_BLOQUE.test(n.tagName) && !n.querySelector('p, div, li, td, th, h1, h2, h3, h4, h5, h6, blockquote, pre, article, section, tr, table')) t += n.textContent;
+      }
+    }
+    return t.replace(/[ \t]+/g, ' ').trim();
+  };
   for (const el of bloques) {
     // Evitamos duplicar: si un contenedor ya aporto su texto, salteamos.
-    const propio = Array.from(el.childNodes)
-      .filter((n) => n.nodeType === 3)
-      .map((n) => n.textContent)
-      .join(' ')
-      .trim();
+    const propio = textoPropio(el);
     if (!propio) continue;
     const clave = propio.slice(0, 160);
     if (vistos.has(clave)) continue;

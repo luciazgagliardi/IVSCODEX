@@ -213,7 +213,7 @@
     if (!apiBase()) {
       lector.estado = "error";
       actualizarControles();
-      estadoTexto("No se pudo conectar al servidor de IVS CODEX. La voz argentina requiere conexión a internet.");
+      estadoTexto(" ");
       return;
     }
 
@@ -223,7 +223,7 @@
       if (generacion !== lector.generacion || lector.estado === "speaking") return;
       lector.estado = "loading";
       actualizarControles();
-      estadoTexto("Preparando el audio, tramo " + (lector.indice + 1) + " de " + lector.tramos.length + "…");
+      estadoTexto("Preparando el audio · parte " + (lector.indice + 1) + " de " + lector.tramos.length + "…");
     }, 250);
     adelantar(generacion);
 
@@ -249,19 +249,19 @@
         lector.estado = "error";
         limpiarAudio();
         actualizarControles();
-        estadoTexto("No se pudo reproducir el audio. Vuelva a tocar Escuchar para reintentar.");
+        estadoTexto(" ");
       };
 
       return audio.play().then(function () {
         if (generacion !== lector.generacion) return;
         lector.estado = "speaking";
         actualizarControles();
-        estadoTexto("Leyendo con voz neuronal argentina · tramo " + (lector.indice + 1) + " de " + lector.tramos.length + ".");
+        estadoTexto("Leyendo · parte " + (lector.indice + 1) + " de " + lector.tramos.length + ".");
       }, function () {
         if (generacion !== lector.generacion) return;
         lector.estado = "paused";
         actualizarControles();
-        estadoTexto("El navegador bloqueó el inicio automático. Toque Continuar para reproducir el audio.");
+        estadoTexto("Toque Continuar para escuchar.");
       });
     }).catch(function (error) {
       clearTimeout(demora);
@@ -269,7 +269,7 @@
       if (generacion !== lector.generacion) return;
       lector.estado = "error";
       actualizarControles();
-      estadoTexto("No se pudo generar la voz argentina: el servicio de síntesis no respondió. Puede ser una falla del servicio y no de su conexión; vuelva a intentarlo en unos minutos.");
+      estadoTexto(" ");
     });
   }
 
@@ -290,7 +290,7 @@
         actualizarControles();
         estadoTexto("Lectura reanudada.");
       }).catch(function () {
-        estadoTexto("No se pudo reanudar el audio. Vuelva a tocar Continuar.");
+        estadoTexto(" ");
       });
       return;
     }
@@ -368,7 +368,7 @@
     var huella = doc ? (doc.textContent || "") : "";
     if (["speaking", "paused", "loading"].indexOf(lector.estado) >= 0 &&
         lector.huellaDocumento && huella && huella !== lector.huellaDocumento) {
-      detener("La lectura se detuvo porque se abrió otro documento.");
+      detener(" ");
       return;
     }
     actualizarControles();
@@ -377,7 +377,6 @@
   function observar() {
     if (document.body) observador.observe(document.body, { childList: true, subtree: true });
     actualizarControles();
-    estadoTexto("Voz neuronal argentina · requiere internet; el fragmento se envía al servicio de voz para generar el audio.");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", observar, { once: true });
   else observar();

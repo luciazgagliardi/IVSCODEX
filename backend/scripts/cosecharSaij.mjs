@@ -32,12 +32,13 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 const CRUDO = path.join(aqui, '..', 'acervo-crudo');
 const PROVINCIA = process.env.PROVINCIA || '';
 const EXTRA = PROVINCIA ? [`Jurisdicción/Local/${PROVINCIA}`] : [];
-const sufijo = PROVINCIA ? `-${PROVINCIA.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '-')}` : '';
+const sufijo = process.env.SUFIJO ? `-${process.env.SUFIJO}` : PROVINCIA ? `-${PROVINCIA.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '-')}` : '';
 // Cada jurisdicción tiene cursor propio: nunca compartir el JSON nacional
 // entre cosechas concurrentes ni perder lo avanzado al fusionar artifacts.
 const PROGRESO = path.join(CRUDO, `progreso-saij${sufijo}.json`);
 const URL_SAIJ = 'https://www.saij.gob.ar/busqueda';
-const Q = 'que la de el y en';
+// Q=vacío trae todo lo de cada tramo (la consulta con palabras dejaba afuera los documentos que no tienen ninguna)
+const Q = process.env.Q != null ? process.env.Q : 'que la de el y en';
 const PAUSA_MS = Number(process.env.PAUSA_MS || 2000);
 const ESPERA_CORTE_MS = Number(process.env.ESPERA_CORTE_MS || 600_000);
 const DESDE = Number(process.env.DESDE || 1863), HASTA = Number(process.env.HASTA || new Date().getFullYear());
@@ -150,8 +151,14 @@ async function recorrer(tipo, partes, nivel) {
   } else {
     n += await recorrer(tipo, partes, 'tope');
   }
-  if (total > 0 && n === 0)
-    throw new Error(`Tramo ${clave}: SAIJ informó ${total} resultados pero no se recuperaron registros; no registrar como completo`);
+  if (total > 0 && n === 0 && nivel !== 'tope') {
+    // la partición por días no trajo nada (documentos con mes pero sin día): se baja el tramo entero, hasta 1.000
+    const regs = await bajarTramo(tipo, faceta, total);
+    await guardar(tipo, `${partes.join('_')}_entero`, regs);
+    n = regs.length;
+    console.log(`  ${clave}: ${total} sin día cargado, se bajaron ${n}`);
+  }
+  if (total > 0 && n === 0) { console.log(`  ${clave}: SAIJ informó ${total} pero no devolvió registros; se vuelve a intentar en la próxima pasada`); return 0; }
   await marcar(clave, n);
   return n;
 }

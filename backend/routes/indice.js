@@ -18,6 +18,7 @@ import { informacionFuente, catalogoFuentesIntegradas, anotarProcedencia } from 
 import { FUENTES, consultaDeArticulo } from '../lib/fuentes.js';
 import { buscarFuerosMendozaSaij, FUEROS_MENDOZA_ALTERNATIVOS } from '../lib/fuerosMendozaSaij.js';
 import { obtenerDocumento } from '../lib/documento.js';
+import { buscarFalloEnSaij } from '../lib/textoSaij.js';
 import { resumenDeArticulo } from '../lib/indiceDialnet.js';
 import { upsertRegistros, estadoIndice, buscarEnIndice } from '../lib/indice.js';
 import { estadoAcervo, textosDe, acervoCubre, buscarPagina, sumarVivos, copiaLista, idsNuevosRespectoAcervo } from '../lib/acervo.js';
@@ -244,9 +245,10 @@ function sondear(slug, buscarVivo) {
     .catch(() => sinAcceso.set(slug, Date.now() + SIN_ACCESO_MS));
 }
 /** Una página de la copia local, con la forma de la respuesta en vivo. null si la copia no tiene esa base. */
-async function paginaLocal(slug, consulta, { modo, excluir, anioDesde, anioHasta, provincia, tribunal, variantes = [], desde = 0, porPagina = 20, rapida = false, soloConteo = false }, { respaldo = true } = {}) {
+async function paginaLocal(slug, consulta, { modo, excluir, anioDesde, anioHasta, provincia, tribunal, variantes = [], desde = 0, porPagina = 20, rapida = false, soloConteo = false, sumarios = false, instancia = '' }, { respaldo = true } = {}) {
   const o = { modo: MODOS.has(modo) ? modo : 'todas', excluir: typeof excluir === 'string' ? excluir.slice(0, 200) : '',
-    variantes: Array.isArray(variantes) ? variantes : [],
+    variantes: Array.isArray(variantes) ? variantes : [], sumarios: sumarios === true,
+    instancia: ['corte', 'camara', 'primera'].includes(instancia) ? instancia : '',
     tribunal: typeof tribunal === 'string' && tribunal ? tribunal : 'todo',
     ...(anioValido(anioDesde) ? { anioDesde: Number(anioDesde) } : {}), ...(anioValido(anioHasta) ? { anioHasta: Number(anioHasta) } : {}) };
   // a pedido de la pantalla (vista previa) se espera poco; cuando el sitio no contestó, la copia es la respuesta y se la espera más
@@ -397,7 +399,8 @@ for (const { slug, buscar } of FUENTES) {
       const desdeN = Number.isFinite(Number(desde)) && Number(desde) >= 0 ? Number(desde) : 0;
       const pedidoLocal = { modo, excluir, anioDesde, anioHasta, provincia, tribunal, variantes, desde: desdeN,
         rapida: (cuerpo.local === true || cuerpo.soloLocal === true) && cuerpo.rapida === true && desdeN === 0,
-        soloConteo: (cuerpo.local === true || cuerpo.soloLocal === true) && cuerpo.soloConteo === true };
+        soloConteo: (cuerpo.local === true || cuerpo.soloLocal === true) && cuerpo.soloConteo === true,
+        sumarios: cuerpo.sumarios === true, instancia: typeof cuerpo.instancia === 'string' ? cuerpo.instancia : '' };
       // Esta segunda petición del frontend es únicamente una consulta oficial.
       // /local ya consulta el acervo en paralelo. No se debe sustituir una
       // respuesta oficial fallida por la copia (ni esperar otros 30 segundos).
@@ -699,7 +702,11 @@ for (const { slug, buscar } of FUENTES) {
       // pasaje del fallo debe probar también esa forma, no sólo la consulta
       // original; se usa para extraer un fragmento, nunca para persistir datos.
       const variantesPorUrl = new Map();
+      // carátula y fecha de cada fallo: sólo para buscar el mismo fallo en SAIJ si su base no entrega el documento
+      const fichasPorUrl = new Map();
       for (const r of (Array.isArray(req.body?.registros) ? req.body.registros : []).slice(0, MAX_FRAGMENTOS)) {
+        if (typeof r?.url === 'string' && pedidas.includes(r.url) && typeof r.caratula === 'string' && typeof r.fecha === 'string')
+          fichasPorUrl.set(r.url, { caratula: r.caratula.slice(0, 300), fecha: r.fecha.slice(0, 20) });
         if (typeof r?.url === 'string' && pedidas.includes(r.url) &&
             typeof r.variante === 'string' && r.variante.trim().length <= MAX_CONSULTA)
           variantesPorUrl.set(r.url, r.variante.trim());
@@ -741,6 +748,18 @@ for (const { slug, buscar } of FUENTES) {
           const doc = await obtenerDocumento(url, { automatico: true });
           porUrl.set(url, { url, fragmento: pasajeVerificado(doc.texto, url), error: null });
         } catch (e) {
+          // la base no entregó el documento: el mismo fallo en SAIJ, por carátula y fecha (como el Lector)
+          const ficha = fichasPorUrl.get(url);
+          if (ficha && !/saij\.gob\.ar/.test(url) && e?.codigo !== 'PDF_ESCANEADO') {
+            try {
+              const enSaij = await buscarFalloEnSaij(ficha.caratula, ficha.fecha);
+              if (enSaij) {
+                const doc = await obtenerDocumento(`https://www.saij.gob.ar/${enSaij}`, { automatico: true });
+                porUrl.set(url, { url, fragmento: pasajeVerificado(doc.texto, url), error: null });
+                return;
+              }
+            } catch { /* sigue con el aviso de abajo */ }
+          }
           const mensaje = e instanceof ErrorApp ? e.message : 'No se pudo leer este documento.';
           if (e?.codigo === 'RESPUESTA_NO_OK' && [401, 403].includes(e.extra?.estadoOrigen)) {
             SITIOS_CERRADOS.set(hostDe(url), { mensaje });
@@ -823,7 +842,7 @@ router.get('/series/:clave', async (req, res, next) => {
 });
 
 router.get('/legislacion/normas', (_req, res) => {
-  res.json({ ok: true, normas: NORMAS.map((n) => ({ clave: n.clave, nombre: n.nombre, sigla: n.sigla, aviso: n.aviso || null })) });
+  res.json({ ok: true, normas: NORMAS.map((n) => ({ clave: n.clave, nombre: n.nombre, sigla: n.sigla, aviso: n.aviso || null, url: n.url || (n.saij ? `https://www.saij.gob.ar/${n.saij}` : null) || n.porArticulo || null })) });
 });
 
 /**

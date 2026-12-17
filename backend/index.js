@@ -30,6 +30,8 @@ import { router as routerAuth } from './routes/auth.js';
 import { router as routerCitas } from './routes/citas.js';
 import { routerVoz } from './routes/voz.js';
 import { routerVocabulario } from './routes/vocabulario.js';
+import { routerMza } from './routes/mza.js';
+import { middlewareReparar } from './lib/repararTexto.js';
 
 const app = express();
 
@@ -89,6 +91,34 @@ app.use((_req, res, next) => {
 // vea la IP real del visitante y no la del proxy.
 app.set('trust proxy', 1);
 
+/*
+ * Importar a la copia lo que se cosechó desde otra conexión (las bases que no le contestan a un
+ * servidor fuera de Argentina: Santa Fe, Río Negro…). Sólo existe si el servidor tiene IMPORTAR_TOKEN,
+ * y sólo para bases conocidas: cada registro entra con el id prefijado por su base.
+ */
+const BASES_IMPORTABLES = new Set(['santafe', 'rionegro', 'jujuy', 'santiagodelestero', 'catamarca', 'chubut', 'santacruz', 'scba', 'mendoza', 'sanluis', 'tucuman', 'neuquen', 'lapampa', 'chaco', 'sanjuan', 'tierradelfuego', 'salta', 'misiones', 'corrientes', 'entrerrios', 'cordoba']);
+const cadena = (v, n) => (typeof v === 'string' ? v.slice(0, n) : undefined);
+// También como text/plain y con el token en el cuerpo: así lo puede mandar una pestaña de la base cosechada
+// (otro origen) sin pedir permiso de CORS, que este servidor no da.
+app.post('/api/acervo/importar', express.json({ limit: '25mb', strict: true }), express.text({ type: 'text/plain', limit: '25mb' }), async (req, res) => {
+  if (typeof req.body === 'string') { try { req.body = JSON.parse(req.body); } catch { return res.status(400).json({ ok: false }); } }
+  const token = process.env.IMPORTAR_TOKEN || '';
+  const dado = String(req.get('Authorization') || '').replace(/^Bearer\s+/i, '') || String(req.body?.token || '');
+  const { timingSafeEqual } = await import('node:crypto');
+  const igual = token.length >= 24 && dado.length === token.length && timingSafeEqual(Buffer.from(dado), Buffer.from(token));
+  if (!igual) return res.status(404).json({ ok: false });
+  const fuente = String(req.body?.fuente || '');
+  if (!BASES_IMPORTABLES.has(fuente) || !Array.isArray(req.body?.registros)) return res.status(400).json({ ok: false, mensaje: 'base o registros inválidos' });
+  const registros = req.body.registros.slice(0, 20000).filter((r) => typeof r?.id === 'string' && r.id.startsWith(`${fuente}_`) && r.id.length <= 120).map((r) => ({
+    id: r.id, fuente, caratula: cadena(r.caratula, 600) || '', tribunal: cadena(r.tribunal, 300), fecha: cadena(r.fecha, 40), expediente: cadena(r.expediente, 120),
+    sumario: cadena(r.sumario, 20000), voces: Array.isArray(r.voces) ? r.voces.filter((v) => typeof v === 'string').slice(0, 40).map((v) => v.slice(0, 200)) : undefined,
+    magistrados: cadena(r.magistrados, 400), materia: cadena(r.materia, 200), provincia: cadena(r.provincia, 60), tipo: cadena(r.tipo, 30),
+    linkFicha: /^https:\/\//.test(r.linkFicha || '') ? cadena(r.linkFicha, 600) : undefined, linkFallo: /^https:\/\//.test(r.linkFallo || '') ? cadena(r.linkFallo, 600) : undefined,
+  }));
+  try { const nuevos = await agregarAlAcervo(registros); res.json({ ok: true, recibidos: registros.length, nuevos }); }
+  catch (e) { res.status(500).json({ ok: false, mensaje: String(e?.message || e).slice(0, 200) }); }
+});
+
 // Cuerpos JSON chicos: solo mandamos una URL.
 app.use(express.json({ limit: '32kb', strict: true }));
 
@@ -133,7 +163,11 @@ const limite = rateLimit({
   // las bases hace unas 70 peticiones, y contarlas acá agotaba el cupo de
   // 120 en la segunda búsqueda y dejaba 16 de 18 bases en «0».
   skip: (req) => /^\/api\/indice\/[a-z_-]+\/local$/.test(req.originalUrl.split('?')[0]) ||
-    RE_CONSULTA_FUENTE.test(req.originalUrl.split('?')[0]),
+    RE_CONSULTA_FUENTE.test(req.originalUrl.split('?')[0]) ||
+    // los artículos de las leyes salen del texto guardado en disco (lib/legislacion.js): a InfoLeg
+    // se le pide cada ley una sola vez. Contarlos acá hacía que, después de buscar y leer un rato,
+    // tocar una ley diera «demasiadas consultas».
+    /^\/api\/legislacion\//.test(req.originalUrl.split('?')[0]),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: {
@@ -271,12 +305,15 @@ app.use('/api/cache', limiteCostoso);
  * Rutas
  * ------------------------------------------------------------------ */
 
+// arregla letras mal codificadas de las fuentes (dao → daño, antig³edad → antigüedad) en lo que ve el abogado
+app.use('/api', (req, res, next) => (/^\/(auth|voz)\b/.test(req.path) ? next() : middlewareReparar(req, res, next)));
 app.use('/api', router);
 app.use('/api', routerIndice);
 app.use('/api', routerAuth);
 app.use('/api', routerCitas);
 app.use('/api', routerVoz);
 app.use('/api', routerVocabulario);
+app.use('/api', routerMza);
 app.use(express.static(DIR_PUBLICO, { extensions: ['html'], dotfiles: 'ignore', index: 'index.html', maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0 }));
 
 app.use((req, res) => {
@@ -297,7 +334,8 @@ app.use(manejadorErrores);
  * ------------------------------------------------------------------ */
 
 import { mudarDatosSiHaceFalta } from './lib/mudarDatos.js';
-import { prepararAcervo } from './lib/acervo.js';
+import { prepararAcervo, agregarAlAcervo } from './lib/acervo.js';
+import { precargarNormas } from './lib/legislacion.js';
 import { puedeIniciarCosechas } from './lib/acervoArranque.js';
 import { iniciarCosechaCaba } from './lib/cosechaCaba.js';
 import { actualizarCorpus } from './lib/corpusCorteidh.js';
@@ -322,6 +360,9 @@ inicioAcervo.then((e) => {
   if (DATOS_PERSISTEN && process.env.COSECHA_CABA !== '0' && puedeIniciarCosechas(e))
     iniciarCosechaCaba().catch((x) => console.warn('[cosecha CABA]', x.message));
 });
+
+// Las leyes que se consultan por artículo, guardadas y renovadas cada 12 horas (lib/legislacion.js)
+setTimeout(() => { precargarNormas().catch(() => {}); setInterval(() => precargarNormas().catch(() => {}), 12 * 3600 * 1000).unref(); }, 20_000).unref();
 
 const servidor = app.listen(PUERTO, () => {
   console.log('');

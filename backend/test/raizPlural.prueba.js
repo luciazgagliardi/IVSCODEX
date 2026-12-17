@@ -29,3 +29,10 @@ test('las palabras cortas no se mutilan', () => {
 test('la frase exacta no cambia', () => {
   assert.equal(consultaFts('daños morales', 'exacta'), '"danos morales"');
 });
+
+test('«arsénico» no trae a los que se llaman Arsenio', () => {
+  const q = consultaFts('arsénico');
+  assert.equal(q, '"arsenic"*');
+  assert.doesNotMatch('arsenio', new RegExp('^' + q.replace(/["*]/g, '')));
+  assert.equal(consultaFts('arsénica'), q);
+});

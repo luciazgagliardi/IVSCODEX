@@ -5,6 +5,11 @@
  * —«recurso» en SAIJ son 155.000 coincidencias— no frene al servidor entero.
  */
 
+import { enlaceCompletoMza } from './enlacesMza.js';
+import { IVSPasajes } from './pasajes.js';
+/** Los enlaces relativos que quedaron del listado de Mendoza, completos (ver lib/enlacesMza.js). */
+const enlaceCompleto = (l) => (l && !/^https?:\/\//i.test(l) ? enlaceCompletoMza(l) : l);
+
 
 // cambia cuando cambia la estructura de la base: obliga a reimportar aunque las tandas sean las mismas
 export const ESQUEMA_V = '3'; // 3: los magistrados (y los autores de Dialnet) también en el índice de texto
@@ -61,7 +66,13 @@ function singular(w) {
   if (/[^s]s$/.test(w) && w.length > 4) return w.slice(0, -1);
   return w;
 }
-const raiz = (w) => { const s = singular(w); return s.length > 7 ? s.slice(0, Math.max(5, s.length - 2)) : s; };
+/*
+ * De las palabras largas se quita sólo la vocal final (género: «arsénico»,
+ * «arsénica»). Antes se cortaban dos letras y «arsénico» buscaba «arseni*»,
+ * que trae a todos los que se llaman Arsenio: en Mendoza eran 10 de 11
+ * resultados. El plural ya lo resolvió singular().
+ */
+const raiz = (w) => { const s = singular(w); return s.length > 7 && /[aeo]$/.test(s) ? s.slice(0, -1) : s; };
 /*
  * Nombres de magistrados. Buscar «aida kemelmajer» tiene que traer los fallos
  * que firmó, aunque la ficha diga sólo «Kemelmajer Romano Bohm»: si cada
@@ -121,7 +132,19 @@ export const PROVINCIA_DE_BASE = {
   santiagodelestero: 'Santiago del Estero', tierradelfuego: 'Tierra del Fuego'
 };
 /* El selector de tribunal de Mendoza (SC, CC, CT), por el nombre del tribunal que trae cada ficha. */
-const TRIBUNAL_DE = { mendoza: { SC: '%SUPREMA%', CC: '%CIVIL%', CT: '%TRABAJO%' } };
+/*
+ * Las opciones de tribunal de cada base (las mismas del buscador), como
+ * condición sobre el nombre del tribunal guardado. Una opción que falte acá
+ * no filtra nada y devuelve el mismo número que «Todos los tribunales»: así
+ * pasaba con la Cámara de Familia de Mendoza (CF).
+ */
+const TU = "upper(coalesce(f.tribunal, ''))";
+const TRIBUNAL_DE = {
+  mendoza: { SC: `${TU} LIKE '%SUPREMA%'`, CC: `${TU} LIKE '%CIVIL%'`, CT: `${TU} LIKE '%TRABAJO%'`, CF: `${TU} LIKE '%MARA%FAMILIA%'` },
+  rionegro: { STJ: `(${TU} LIKE '%SUPERIOR%' OR ${TU} LIKE 'STJ%')`, CJ: `NOT (${TU} LIKE '%SUPERIOR%' OR ${TU} LIKE 'STJ%')` },
+};
+/* Chubut separa sentencias y sumarios: en el acervo es el tipo del renglón. */
+const TIPO_CHUBUT = { sentencias: ['fallo', 'sentencia'], fallos: ['fallo', 'sentencia'], sumarios: ['sumario'] };
 /* Los «tipos» de SAIJ (sumarios, fallos, doctrina…): lo que el acervo guarda de SAIJ es sólo jurisprudencia, en sumarios y fallos. */
 const TIPO_SAIJ = { sumarios: ['sumario'], fallos: ['fallo'], todo: ['sumario', 'fallo'] };
 
@@ -133,7 +156,34 @@ const TIPO_SAIJ = { sumarios: ['sumario'], fallos: ['fallo'], todo: ['sumario', 
  * juntan dos orígenes (Mendoza y lo de SAIJ de Mendoza), los duplicados exactos
  * —la misma carátula, fecha y texto— cuentan una sola vez.
  */
-export function paginaEn(db, base, q, { modo = 'todas', excluir = '', anioDesde = null, anioHasta = null, provincia = '', tribunal = '', variantes = [], desde = 0, porPagina = 20, rapida = false, soloConteo = false } = {}) {
+/*
+ * Filtro por instancia para las bases que no tienen tribunales propios (los de
+ * Mendoza, por ejemplo): se deduce del nombre del tribunal. LIKE de SQLite no
+ * distingue mayúsculas sólo en ASCII, por eso «%mara%» en vez de «cámara».
+ */
+const T = "coalesce(f.tribunal, '')";
+// Los códigos de la SCBA (JUBA): «CC0002 AZ» Cámara Civil y Comercial, «TC0001» Casación, «TT0001» Tribunal del Trabajo
+const COD = (pre) => pre.map((p) => `${T} GLOB '${p}[0-9][0-9][0-9]*'`).join(' OR ');
+const ES_CAMARA = `(${T} LIKE '%mara%' OR ${T} LIKE '%casaci%' OR ${T} LIKE '%apelaci%' OR ${COD(['CC', 'CP', 'CA', 'CL', 'CG', 'TC'])})`;
+const ES_CORTE = `(${COD(['SC'])} OR ${T} LIKE '%corte%' OR ${T} LIKE '%suprema%' OR ${T} LIKE '%superior tribunal%' OR ${T} LIKE '%tribunal superior%' OR ${T} LIKE 'stj%' OR ${T} LIKE 'tsj%')`;
+const ES_PRIMERA = `(${COD(['TT', 'TF', 'TO', 'TR', 'JC', 'JL', 'JF', 'JP', 'JG', 'JU'])} OR ${T} LIKE '%juzgado%' OR ${T} LIKE '%juez%' OR ${T} LIKE '%primera instancia%' OR ${T} LIKE '%1ra%' OR ${T} LIKE '%instancia%nica%' OR ${T} LIKE '%tribunal oral%' OR ${T} LIKE '%tribunal de juicio%' OR ${T} LIKE '%colegiado%' OR ${T} LIKE '%tribunal de familia%' OR ${T} LIKE '%tribunal del trabajo%' OR ${T} LIKE '%tribunal de trabajo%' OR ${T} LIKE '%tribunal en lo criminal%')`;
+export const INSTANCIAS = {
+  corte: `(${ES_CORTE} AND NOT ${ES_CAMARA})`,
+  camara: ES_CAMARA,
+  primera: `(${ES_PRIMERA} AND NOT ${ES_CAMARA} AND NOT ${ES_CORTE})`,
+};
+
+/* Un fallo con varios sumarios es un solo resultado. Si el sumario de la fila elegida no tiene lo
+   buscado y el de otra fila del mismo fallo sí, se muestra ése: es el pasaje que lo hizo aparecer. */
+function tieneLoBuscado(texto, q, modo) {
+  try { return Boolean(texto) && IVSPasajes.coincidencias(String(texto), q, { modo, tope: 1 }).length > 0; } catch { return false; }
+}
+function conMejorSumario(r, mejor, q, modo) {
+  if (!mejor || mejor === r.sumario || tieneLoBuscado(r.sumario, q, modo) || !tieneLoBuscado(mejor, q, modo)) return r;
+  return { ...r, sumario: mejor, tipoExtracto: 'Sumario de este fallo' };
+}
+
+export function paginaEn(db, base, q, { modo = 'todas', excluir = '', anioDesde = null, anioHasta = null, provincia = '', tribunal = '', variantes = [], desde = 0, porPagina = 20, rapida = false, soloConteo = false, sumarios = false, instancia = '' } = {}) {
   const mag = ftsConMagistrados(db);
   // Calcular todos los apellidos obliga a recorrer la tabla completa (cientos
   // de miles de filas). No hacerlo en cada primera búsqueda temática de cada
@@ -159,11 +209,13 @@ export function paginaEn(db, base, q, { modo = 'todas', excluir = '', anioDesde 
   const junta = Boolean(prov && base !== 'saij');
   // SAIJ publica el mismo sumario con más de un id, y Mendoza o la SCBA un renglón por sumario de cada fallo: se cuenta una sola vez
   // el filtro de tipo (sumarios / fallos / doctrina…) de SAIJ: la copia no tiene doctrina, legislación ni dictámenes, y no debe contestar con otra cosa
+  // «Sumarios»: cada sumario es un resultado propio, también los varios de un mismo fallo (ver la clave, más abajo)
+  if (sumarios && (base === 'saij' || base === 'csjn')) tribunal = 'sumarios';
   if ((base === 'saij' || base === 'csjn') && !tribunal) tribunal = 'todo'; // fallos primero; sumarios de respaldo
   const tiposSaij = (base === 'saij' || base === 'csjn') && tribunal ? TIPO_SAIJ[tribunal] || (tribunal in { doctrina: 1, legislacion: 1, dictamenes: 1 } ? [] : null) : null;
   if (tiposSaij && !tiposSaij.length) return { total: 0, resultados: [], siguienteDesde: null };
   const marcas = base === 'csjn' ? ['csjn'] : [base, ...(junta ? ['saij'] : [])];
-  const priorizaFallos = (base === 'saij' || base === 'csjn' || junta) && (!tribunal || tribunal === 'todo');
+  const priorizaFallos = !sumarios && (base === 'saij' || base === 'csjn' || junta) && (!tribunal || tribunal === 'todo');
   const args = [`(${expr}) AND (${marcas.map((m) => `marca : zf${m}`).join(' OR ')})`];
   const donde = [];
   if (base === 'csjn') donde.push("(f.corte = 1 OR f.fuente = 'csjn')");
@@ -186,11 +238,23 @@ export function paginaEn(db, base, q, { modo = 'todas', excluir = '', anioDesde 
   // Aplicar el tribunal a TODO el conjunto, también a los fallos mendocinos de SAIJ.
   // Sin esta condición, SAIJ eludía el filtro SC/CC/CT y contaminaba los resultados.
   // Un tribunal no informado no permite atribuir el fallo a un fuero específico.
-  if (trib) { donde.push("upper(coalesce(f.tribunal, '')) LIKE ?"); args.push(trib); }
+  if (trib) donde.push(trib);
+  if (base === 'chubut' && TIPO_CHUBUT[tribunal]) {
+    donde.push(`coalesce(f.tipo, '') IN (${TIPO_CHUBUT[tribunal].map(() => '?').join(',')})`);
+    args.push(...TIPO_CHUBUT[tribunal]);
+  }
+  // Instancia (Corte, Cámaras, primera instancia), deducida del nombre del tribunal; ver INSTANCIAS
+  if (INSTANCIAS[instancia]) donde.push(INSTANCIAS[instancia]);
   const contenido = "coalesce(lower(trim(f.caratula)), '') || '|' || coalesce(f.fecha, '') || '|' || substr(coalesce(f.sumario, f.id), 1, 80)";
+  if (sumarios) {
+    // Sólo renglones con sumario propio: no las sentencias completas ni las fichas de fallo de SAIJ (que repiten su sumario).
+    donde.push("f.sumario IS NOT NULL AND length(trim(f.sumario)) > 40 AND coalesce(f.tipo, '') NOT IN ('fallo', 'sentencia')");
+  }
   const porFallo = "lower(trim(f.caratula)) || '|' || coalesce(f.fecha, '') || '|' || coalesce(lower(trim(f.tribunal)), '')";
-  const clave = `CASE WHEN f.fuente <> 'saij' AND coalesce(nullif(trim(f.linkFallo), ''), nullif(trim(f.linkFicha), '')) IS NOT NULL THEN coalesce(nullif(trim(f.linkFallo), ''), trim(f.linkFicha))
+  let clave = `CASE WHEN f.fuente <> 'saij' AND coalesce(nullif(trim(f.linkFallo), ''), nullif(trim(f.linkFicha), '')) IS NOT NULL THEN coalesce(nullif(trim(f.linkFallo), ''), trim(f.linkFicha))
     WHEN coalesce(trim(f.caratula), '') <> '' THEN ${porFallo} ELSE ${contenido} END`;
+  // Con «sumarios» se agrupan sólo los repetidos de verdad (SAIJ publica el mismo sumario con más de un id), no los sumarios distintos de un fallo.
+  if (sumarios) clave = contenido;
   // El total exacto de fallos únicos no necesita calcular BM25, ordenar
   // todos los resultados ni devolver sus textos. Es la segunda fase de
   // búsqueda: se cuenta sobre TODO el acervo, nunca sobre 20 fichas.
@@ -222,17 +286,20 @@ export function paginaEn(db, base, q, { modo = 'todas', excluir = '', anioDesde 
       filas.push(f);
       if (filas.length >= n) break;
     }
+    // el sumario del mismo fallo que tiene lo buscado, entre los candidatos ya leídos
+    const hermanos = new Map();
+    if (!sumarios) for (const f of candidatos) if (f.sumario && tieneLoBuscado(f.sumario, q, modo) && !hermanos.has(f.claveRapida)) hermanos.set(f.claveRapida, f.sumario);
     const resultados = filas.map((f) => {
       const r = { id: f.id, caratula: f.caratula, tribunal: f.tribunal, fecha: f.fecha,
         expediente: f.expediente, sumario: f.sumario,
         voces: f.voces ? f.voces.split(' · ') : undefined,
         magistrados: f.magistrados, materia: f.materia,
-        linkFicha: f.linkFicha, linkFallo: f.linkFallo, tipo: f.tipo,
+        linkFicha: enlaceCompleto(f.linkFicha), linkFallo: enlaceCompleto(f.linkFallo), tipo: f.tipo,
         ...(priorizaFallos && f.tipo === 'sumario' ? { esSumarioRespaldo: true } : {}),
         ...(f.tipo === 'fallo' && f.sumario ? { tipoExtracto: 'Sumario asociado; no es el texto íntegro del fallo' } : {}),
         desdeAcervo: true };
       for (const k of Object.keys(r)) if (r[k] == null) delete r[k];
-      return r;
+      return conMejorSumario(r, hermanos.get(f.claveRapida), q, modo);
     });
     return { total: null, totalPendiente: true, resultados, siguienteDesde: null };
   }
@@ -248,27 +315,29 @@ export function paginaEn(db, base, q, { modo = 'todas', excluir = '', anioDesde 
     ? `WITH m AS MATERIALIZED (${coinciden}), ordenados AS (
         SELECT rid, rel, tipo, clave,
           row_number() OVER (PARTITION BY clave
-            ORDER BY CASE WHEN tipo = 'sumario' THEN 1 ELSE 0 END, rel, rid) AS rn
+            ORDER BY CASE WHEN tipo = 'sumario' THEN 1 ELSE 0 END, rel, rid) AS rn,
+          first_value(rid) OVER (PARTITION BY clave ORDER BY rel, rid) AS mejor
         FROM m
       ), u AS (
-        SELECT rid, rel, CASE WHEN tipo = 'sumario' THEN 1 ELSE 0 END AS prioridad
+        SELECT rid, rel, CASE WHEN tipo = 'sumario' THEN 1 ELSE 0 END AS prioridad, mejor
         FROM ordenados WHERE rn = 1
       )`
     : `WITH m AS MATERIALIZED (${coinciden}), u AS (
-        SELECT rid, min(rel) AS rel, 0 AS prioridad FROM m GROUP BY clave
+        SELECT rid, min(rel) AS rel, 0 AS prioridad, rid AS mejor FROM m GROUP BY clave
       )`;
   const pos = Math.max(0, Number(desde) || 0), n = Math.min(100, Math.max(1, Number(porPagina) || 20));
   // el total sale de la misma pasada (count() OVER), sin recorrer el índice dos veces
-  const filas = db.prepare(`${unicos} SELECT f.*, count(*) OVER () AS total_ FROM u JOIN fallos f ON f.rid = u.rid ORDER BY u.prioridad, u.rel, u.rid LIMIT ? OFFSET ?`).all(...args, n, pos);
+  const filas = db.prepare(`${unicos} SELECT f.*, count(*) OVER () AS total_, (SELECT g.sumario FROM fallos g WHERE g.rid = u.mejor) AS sumarioMejor_
+    FROM u JOIN fallos f ON f.rid = u.rid ORDER BY u.prioridad, u.rel, u.rid LIMIT ? OFFSET ?`).all(...args, n, pos);
   const total = filas.length ? filas[0].total_ : db.prepare(`${unicos} SELECT count(*) AS n FROM u`).get(...args).n;
   const resultados = filas.map((f) => {
     const r = { id: f.id, caratula: f.caratula, tribunal: f.tribunal, fecha: f.fecha, expediente: f.expediente, sumario: f.sumario,
-      voces: f.voces ? f.voces.split(' · ') : undefined, magistrados: f.magistrados, materia: f.materia, linkFicha: f.linkFicha, linkFallo: f.linkFallo, tipo: f.tipo,
+      voces: f.voces ? f.voces.split(' · ') : undefined, magistrados: f.magistrados, materia: f.materia, linkFicha: enlaceCompleto(f.linkFicha), linkFallo: enlaceCompleto(f.linkFallo), tipo: f.tipo,
       ...(priorizaFallos && f.tipo === 'sumario' ? { esSumarioRespaldo: true } : {}),
       ...(f.tipo === 'fallo' && f.sumario ? { tipoExtracto: 'Sumario asociado; no es el texto íntegro del fallo' } : {}),
       desdeAcervo: true };
     for (const k of Object.keys(r)) if (r[k] == null) delete r[k];
-    return r;
+    return sumarios ? r : conMejorSumario(r, f.sumarioMejor_, q, modo);
   });
   return { total, resultados, siguienteDesde: pos + filas.length < total ? pos + filas.length : null };
 }

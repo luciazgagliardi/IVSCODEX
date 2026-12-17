@@ -8,7 +8,7 @@
  * solo con un pasaje de cada uno. Una sola implementacion, un solo cache.
  */
 
-import { descargar, aTexto } from './descargador.js';
+import { descargar, aTexto, esperarTurno } from './descargador.js';
 import { extraerHtml } from './extraerHtml.js';
 import { extraerPdf } from './extraerPdf.js';
 import { extraerDoc } from './extraerDoc.js';
@@ -16,8 +16,11 @@ import { ocrPdf } from './ocr.js';
 import { leerCache, escribirCache } from './cache.js';
 import { errores } from './errores.js';
 import { uuidSaij, resolverSaij } from './textoSaij.js';
+import { enlaceCompletoMza, visorFalMza, HOST_MZA } from './enlacesMza.js';
+import { idVisorJujuy, documentoJujuy } from './indiceJujuy.js';
+
 import { excluidaParaAutomatizacion, errorExcluida } from './robots.js';
-import { OCR_HABILITADO } from '../config.js';
+import { OCR_HABILITADO, USER_AGENT, TIMEOUT_MS } from '../config.js';
 
 /**
  * Algunos servidores judiciales viejos (visto en el TSJ de CABA) no sirven
@@ -37,6 +40,22 @@ export function destaparPdf(buffer) {
 // (Word 97-2003), tambien usado por .xls/.ppt de esa era. Visto en fallos
 // de CABA anteriores al expediente judicial electronico (ver indiceCaba.js):
 // el sitio los sirve con Content-Type "doc" a secas, asi que la firma manda.
+/** El HTML del fallo que muestra el visor fal.php (como Buffer). */
+async function textoFalMza({ fallo, tabla }) {
+  await esperarTurno(HOST_MZA);
+  const r = await fetch(`https://${HOST_MZA}/bib/jurisprudencia/funciones/fal.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'User-Agent': USER_AGENT, Referer: `https://${HOST_MZA}/bib/jurisprudencia/consultar.php` },
+    body: new URLSearchParams({ funcion: 'soloFal', tabla, fallo }).toString(),
+    redirect: 'error',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!r.ok) throw new Error(`el sitio de Mendoza respondió ${r.status}`);
+  const buffer = Buffer.from(await r.arrayBuffer());
+  if (buffer.length < 200) throw new Error('el sitio de Mendoza no devolvió el texto del fallo');
+  return { buffer, contentType: r.headers.get('content-type') || 'text/html; charset=utf-8' };
+}
+
 const MAGIA_OLE2 = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
 
 /** Firma del contenido segun cabecera y bytes iniciales. */
@@ -94,6 +113,8 @@ export async function extraerDesdeBuffer(crudo, contentType = '', origen = '') {
  */
 export async function obtenerDocumento(url, { refrescar = false, automatico = false } = {}) {
   if (!url) throw errores.urlFaltante();
+  // enlaces relativos que quedaron guardados del listado de Mendoza
+  if (!/^https?:\/\//i.test(url) && /^(\.\.\/|fal\.php|[\w-]+\.php\?)/i.test(url)) url = enlaceCompletoMza(url);
 
   if (!refrescar) {
     const guardado = await leerCache(url);
@@ -104,8 +125,16 @@ export async function obtenerDocumento(url, { refrescar = false, automatico = fa
   // SAIJ: su página se arma con JavaScript; el fallo sale de la ficha (texto o PDF), ver lib/textoSaij.js
   const guid = uuidSaij(url);
   if (guid) {
-    const s = await resolverSaij(guid).catch((e) => { throw errores.indiceFuenteFalla('saij', e.message); });
-    if (s.pdf && automatico && excluidaParaAutomatizacion(s.pdf)) throw errorExcluida(s.pdf);
+    // De fondo (pasajes) no se baja el PDF: SAIJ lo excluye en su robots.txt. Queda el texto de la ficha
+    // o el de los sumarios del fallo, que no se guarda en el caché si no es el fallo entero: el Lector trae el PDF.
+    const s = await resolverSaij(guid, { sinPdf: automatico }).catch((e) => { throw errores.indiceFuenteFalla('saij', e.message); });
+    if (automatico && s.metodo !== 'saij-texto-completo') {
+      // sin la carátula ni el tribunal del principio: ya están en el título del resultado, y el pasaje tiene que salir del texto
+      const cuerpo = String(s.texto || '').split(/\n\n/).filter((x) => x.trim() && x.trim() !== s.caratula && x.trim() !== [s.tribunal, s.fecha].filter(Boolean).join(' · ')).join('\n\n');
+      if (!cuerpo) throw errores.indiceFuenteFalla('saij', 'la ficha no tiene el texto del fallo');
+      return { ok: true, url, urlFinal: url, tipo: 'html', titulo: s.caratula || '', texto: cuerpo, caracteres: cuerpo.length,
+        palabras: cuerpo.split(/\s+/).filter(Boolean).length, metodo: s.metodo, parcial: true, desdeCache: false };
+    }
     const base = s.pdf ? await obtenerDocumento(s.pdf, { refrescar, automatico }) : null;
     const texto = base ? base.texto : s.texto;
     if (!texto) throw errores.indiceFuenteFalla('saij', 'la ficha no tiene el texto del fallo');
@@ -118,8 +147,24 @@ export async function obtenerDocumento(url, { refrescar = false, automatico = fa
     return salida;
   }
 
+  // Jujuy: el visor arma la sentencia con JavaScript; el texto sale de la API pública que usa la página (lib/indiceJujuy.js)
+  const idJujuy = idVisorJujuy(url);
+  if (idJujuy) {
+    const d = await documentoJujuy(idJujuy);
+    const salida = {
+      ok: true, url, urlFinal: url, redirecciones: 0, tipo: 'html', titulo: d.titulo, texto: d.texto, caracteres: d.texto.length,
+      palabras: d.texto.split(/\s+/).filter(Boolean).length, paginas: null, metodo: 'jujuy-api', obtenidoEn: new Date().toISOString(), desdeCache: false,
+    };
+    escribirCache(url, salida).catch(() => {});
+    return salida;
+  }
+
   if (automatico && excluidaParaAutomatizacion(url)) throw errorExcluida(url);
-  const { buffer: crudo, contentType, urlFinal, saltos } = await descargar(url);
+  // Mendoza: el visor fal.php arma el fallo con JavaScript; se pide el texto directo (lib/enlacesMza.js)
+  const visor = visorFalMza(url);
+  const { buffer: crudo, contentType, urlFinal, saltos } = visor
+    ? { ...(await textoFalMza(visor).catch((e) => { throw errores.indiceFuenteFalla('mendoza', e.message); })), urlFinal: url, saltos: [url] }
+    : await descargar(url);
   const resultado = await extraerDesdeBuffer(crudo, contentType, urlFinal);
   const tipo = resultado.tipo;
 
