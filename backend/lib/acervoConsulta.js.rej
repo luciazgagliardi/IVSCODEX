@@ -1,0 +1,35 @@
+--- backend/lib/acervoConsulta.js
++++ backend/lib/acervoConsulta.js
+@@ -143,7 +143,22 @@
+  * juntan dos orígenes (Mendoza y lo de SAIJ de Mendoza), los duplicados exactos
+  * —la misma carátula, fecha y texto— cuentan una sola vez.
+  */
+-export function paginaEn(db, base, q, { modo = 'todas', excluir = '', anioDesde = null, anioHasta = null, provincia = '', tribunal = '', variantes = [], desde = 0, porPagina = 20, rapida = false, soloConteo = false, sumarios = false } = {}) {
++/*
++ * Filtro por instancia para las bases que no tienen tribunales propios (los de
++ * Mendoza, por ejemplo): se deduce del nombre del tribunal. LIKE de SQLite no
++ * distingue mayúsculas sólo en ASCII, por eso «%mara%» en vez de «cámara».
++ */
++const T = "coalesce(f.tribunal, '')";
++const ES_CAMARA = `(${T} LIKE '%mara%' OR ${T} LIKE '%casaci%' OR ${T} LIKE '%apelaci%')`;
++const ES_CORTE = `(${T} LIKE '%corte%' OR ${T} LIKE '%suprema%' OR ${T} LIKE '%superior tribunal%' OR ${T} LIKE '%tribunal superior%' OR ${T} LIKE 'stj%' OR ${T} LIKE 'tsj%')`;
++const ES_PRIMERA = `(${T} LIKE '%juzgado%' OR ${T} LIKE '%juez%' OR ${T} LIKE '%primera instancia%' OR ${T} LIKE '%1ra%' OR ${T} LIKE '%instancia%nica%' OR ${T} LIKE '%tribunal oral%' OR ${T} LIKE '%tribunal de juicio%' OR ${T} LIKE '%colegiado%' OR ${T} LIKE '%tribunal de familia%' OR ${T} LIKE '%tribunal del trabajo%' OR ${T} LIKE '%tribunal de trabajo%' OR ${T} LIKE '%tribunal en lo criminal%')`;
++export const INSTANCIAS = {
++  corte: `(${ES_CORTE} AND NOT ${ES_CAMARA})`,
++  camara: ES_CAMARA,
++  primera: `(${ES_PRIMERA} AND NOT ${ES_CAMARA} AND NOT ${ES_CORTE})`,
++};
++
++export function paginaEn(db, base, q, { modo = 'todas', excluir = '', anioDesde = null, anioHasta = null, provincia = '', tribunal = '', variantes = [], desde = 0, porPagina = 20, rapida = false, soloConteo = false, sumarios = false, instancia = '' } = {}) {
+   const mag = ftsConMagistrados(db);
+   // Calcular todos los apellidos obliga a recorrer la tabla completa (cientos
+   // de miles de filas). No hacerlo en cada primera búsqueda temática de cada
+@@ -199,6 +214,8 @@
+   // Sin esta condición, SAIJ eludía el filtro SC/CC/CT y contaminaba los resultados.
+   // Un tribunal no informado no permite atribuir el fallo a un fuero específico.
+   if (trib) { donde.push("upper(coalesce(f.tribunal, '')) LIKE ?"); args.push(trib); }
++  // Instancia (Corte, Cámaras, primera instancia), deducida del nombre del tribunal; ver INSTANCIAS
++  if (INSTANCIAS[instancia]) donde.push(INSTANCIAS[instancia]);
+   const contenido = "coalesce(lower(trim(f.caratula)), '') || '|' || coalesce(f.fecha, '') || '|' || substr(coalesce(f.sumario, f.id), 1, 80)";
+   if (sumarios) {
+     // Sólo renglones con sumario propio: no las sentencias completas ni las fichas de fallo de SAIJ (que repiten su sumario).

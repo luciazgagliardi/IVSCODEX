@@ -1,0 +1,23 @@
+--- backend/routes/indice.js
++++ backend/routes/indice.js
+@@ -244,9 +244,10 @@
+     .catch(() => sinAcceso.set(slug, Date.now() + SIN_ACCESO_MS));
+ }
+ /** Una página de la copia local, con la forma de la respuesta en vivo. null si la copia no tiene esa base. */
+-async function paginaLocal(slug, consulta, { modo, excluir, anioDesde, anioHasta, provincia, tribunal, variantes = [], desde = 0, porPagina = 20, rapida = false, soloConteo = false, sumarios = false }, { respaldo = true } = {}) {
++async function paginaLocal(slug, consulta, { modo, excluir, anioDesde, anioHasta, provincia, tribunal, variantes = [], desde = 0, porPagina = 20, rapida = false, soloConteo = false, sumarios = false, instancia = '' }, { respaldo = true } = {}) {
+   const o = { modo: MODOS.has(modo) ? modo : 'todas', excluir: typeof excluir === 'string' ? excluir.slice(0, 200) : '',
+     variantes: Array.isArray(variantes) ? variantes : [], sumarios: sumarios === true,
++    instancia: ['corte', 'camara', 'primera'].includes(instancia) ? instancia : '',
+     tribunal: typeof tribunal === 'string' && tribunal ? tribunal : 'todo',
+     ...(anioValido(anioDesde) ? { anioDesde: Number(anioDesde) } : {}), ...(anioValido(anioHasta) ? { anioHasta: Number(anioHasta) } : {}) };
+   // a pedido de la pantalla (vista previa) se espera poco; cuando el sitio no contestó, la copia es la respuesta y se la espera más
+@@ -398,7 +399,7 @@
+       const pedidoLocal = { modo, excluir, anioDesde, anioHasta, provincia, tribunal, variantes, desde: desdeN,
+         rapida: (cuerpo.local === true || cuerpo.soloLocal === true) && cuerpo.rapida === true && desdeN === 0,
+         soloConteo: (cuerpo.local === true || cuerpo.soloLocal === true) && cuerpo.soloConteo === true,
+-        sumarios: cuerpo.sumarios === true };
++        sumarios: cuerpo.sumarios === true, instancia: typeof cuerpo.instancia === 'string' ? cuerpo.instancia : '' };
+       // Esta segunda petición del frontend es únicamente una consulta oficial.
+       // /local ya consulta el acervo en paralelo. No se debe sustituir una
+       // respuesta oficial fallida por la copia (ni esperar otros 30 segundos).
