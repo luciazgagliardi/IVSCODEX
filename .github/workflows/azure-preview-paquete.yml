@@ -1,6 +1,8 @@
 name: Preparar paquete Azure Preview 2.0 (sin desplegar)
 
 on:
+  pull_request:
+    branches: [development/ivscodex-2.0-azure-preview]
   push:
     branches: [development/ivscodex-2.0-azure-preview]
 
