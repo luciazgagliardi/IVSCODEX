@@ -216,8 +216,13 @@ for (const [fuente, regs] of Object.entries(porFuente).sort()) {
     archivos.push(nombre);
   }
 }
-const version = `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${hash.digest('hex').slice(0, 8)}`;
-const generado = new Date().toISOString();
+// En CI, fijar la fecha al commit de origen para que dos builds limpios
+// produzcan el mismo manifiesto. Fuera de CI se conserva la fecha actual.
+const epoch = Number(process.env.SOURCE_DATE_EPOCH);
+const fechaBuild = Number.isSafeInteger(epoch) && epoch > 0 ? new Date(epoch * 1000) : new Date();
+const isoBuild = fechaBuild.toISOString();
+const version = `${isoBuild.slice(0, 10).replace(/-/g, '')}-${hash.digest('hex').slice(0, 8)}`;
+const generado = isoBuild;
 const manifiesto = {
   version, generado, archivos, conteos,
   integridad: { algoritmo: 'sha256', archivos: hashesArchivos },
