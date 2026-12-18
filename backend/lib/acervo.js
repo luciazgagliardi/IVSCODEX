@@ -626,6 +626,7 @@ async function copiarParaLeer() {
 // conteo completo. Sobre /home se conserva uno solo por seguridad del disco.
 const N_HILOS = Math.max(2, Math.min(3, (os.availableParallelism?.() || os.cpus().length || 1)));
 const hilos = [];
+const PRIORIDAD_RAPIDA = 9; // la de las primeras páginas (routes/indice.js)
 let sec = 0;
 const cola = [];
 const lectura = () => (estado.lectura = estado.lectura || { hilos: N_HILOS, archivo: null, ultimasMs: [] }); // estado se rehace al importar
@@ -658,6 +659,20 @@ function siguiente() {
     // evita el falso "SIN_COPIA_LOCAL" y el total parcial del índice auxiliar.
     // Un único lector limita el impacto en el disco compartido de Azure.
     const maxHilos = COPIA_PARA_LEER && !archivoLectura ? 1 : N_HILOS;
+    // Un lector queda siempre libre para las primeras páginas (prioridad 9):
+    // los conteos exactos y las páginas profundas llegan a tardar 20 s en el
+    // servidor publicado, y sin esta reserva ocupaban todos los lectores y las
+    // primeras páginas de las demás fuentes vencían: salía el número y el
+    // listado quedaba vacío. Las pesadas usan como mucho (maxHilos - 1).
+    const pesadasEnCurso = hilos.filter((h) => h.enCurso && h.enCurso.prioridad < PRIORIDAD_RAPIDA).length;
+    const sigue = cola[0];
+    if (sigue && sigue.prioridad < PRIORIDAD_RAPIDA && maxHilos > 1 && pesadasEnCurso >= maxHilos - 1) {
+      // la que sigue es pesada y ya no hay cupo: buscar una rápida más atrás en la cola
+      const i = cola.findIndex((x) => x.prioridad >= PRIORIDAD_RAPIDA);
+      if (i < 0) return;
+      const rapida = cola.splice(i, 1)[0];
+      cola.unshift(rapida);
+    }
     const libre = hilos.slice(0, maxHilos).find((h) => !h.enCurso) ||
       (hilos.length < maxHilos ? nuevoHilo() : null);
     if (!libre) return;
