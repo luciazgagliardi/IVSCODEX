@@ -8,7 +8,7 @@ export function configuracionPreview(env) {
     throw new Error("Preview: se requiere una aplicación Azure independiente con nombre ivscodex-2-preview*");
   if (env.WEBSITE_SLOT_NAME && String(env.WEBSITE_SLOT_NAME).toLowerCase()!=="production")
     throw new Error("Preview: no usar un slot de despliegue");
-  for (const key of ["RELE_URL","RELE_CLAVE","SCRAPER_API_KEY","ANTHROPIC_API_KEY","AZURE_WEBAPP_PUBLISH_PROFILE"])
+  for (const key of ["RELE_URL","RELE_CLAVE","SCRAPER_API_KEY","ANTHROPIC_API_KEY","ADMIN_TOKEN","AZURE_WEBAPP_PUBLISH_PROFILE"])
     if (env[key]) throw new Error("Preview: no se admite configuración heredada: "+key);
   const root="/home/ivscodex-2-preview-data";
   const fixed={IVS_PREVIEW:"1",DIR_DATOS:root,DIR_CACHE:root+"/cache",DIR_INDICE:root+"/indice",DIR_OCR_CACHE:root+"/ocr-cache",DIR_USUARIOS:root+"/usuarios",DIR_ACERVO:root+"/acervo",DIR_ACERVO_DATOS:fileURLToPath(new URL("./preview-seed/", import.meta.url)),COSECHA_CABA:"0",CORPUS_CORTEIDH:"0",PERMITIR_RED_PRIVADA:"false",PERMITIR_CUALQUIER_DOMINIO:"false",CORS_ORIGENES:""};

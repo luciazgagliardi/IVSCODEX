@@ -18,7 +18,9 @@ for (const override of [
   { WEBSITE_SITE_NAME: 'IURIS' }, { IVS_PREVIEW_SITE: 'IURIS' },
   { WEBSITE_SLOT_NAME: 'staging' }, { DIR_DATOS: '/home/datos' },
   { DIR_ACERVO_DATOS: '/home/datos/acervo' }, { DIR_USUARIOS: '/home/datos/usuarios' }, { SCRAPER_API_KEY: 'dummy' },
-  { RELE_URL: 'dummy' }, { COSECHA_CABA: '1' }, { CORPUS_CORTEIDH: '1' },
+  { RELE_URL: 'dummy' }, { RELE_CLAVE: 'dummy' }, { ANTHROPIC_API_KEY: 'dummy' },
+  { ADMIN_TOKEN: 'dummy' }, { AZURE_WEBAPP_PUBLISH_PROFILE: 'dummy' },
+  { COSECHA_CABA: '1' }, { CORPUS_CORTEIDH: '1' },
   { CORS_ORIGENES: '*' }, { PERMITIR_RED_PRIVADA: 'true' }
 ]) test('preview rechaza configuración incompatible: '+Object.keys(override)[0], () => {
   assert.throws(() => configuracionPreview({...base,...override}), /Preview:/);
