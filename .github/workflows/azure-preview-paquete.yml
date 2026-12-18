@@ -24,6 +24,7 @@ jobs:
         working-directory: backend
         run: |
           npm ci
+          npm audit --audit-level=high
           npm test
           node --check preview-start.mjs
       - name: Crear paquete independiente
@@ -64,6 +65,7 @@ jobs:
           cp "$STAGE/frontend/pasajes.js" "$STAGE/backend/lib/pasajes.cjs"
           rm -rf "$STAGE/backend/test" "$STAGE/frontend/test"
           npm --prefix "$STAGE/backend" ci --omit=dev
+          npm --prefix "$STAGE/backend" audit --omit=dev --audit-level=high
           # Smoke HTTP real: proceso exclusivo de preview, frontend y API en el mismo origen.
           # Nunca se conecta a Azure ni a producción. El proceso muere al terminar el paso.
           (
