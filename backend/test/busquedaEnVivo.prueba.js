@@ -18,6 +18,14 @@ test('el cliente vivo cancela solicitudes viejas de la misma fuente y no las dej
   assert.match(html, /function consultarOrigenPantalla\(slug,cuerpo,vigente\)[\s\S]*?cancelarOrigenPantalla\(slug\)/);
   assert.match(html, /La consulta oficial superó su plazo de 135 segundos/);
 });
+test('una respuesta parcial sin fichas nunca se presenta como cero confirmado', () => {
+  assert.ok(html.includes('imBusco.parcial=!!d.totalParcial'));
+  assert.ok(html.includes('im.vistaOficial.parcial=im.vistaOficial.parcial||!!d.totalParcial'));
+  assert.ok(html.includes('if(!im.resultados.length&&im.parcial)'));
+  assert.ok(html.includes('var parcialesSinFichas=vis.filter'));
+  assert.ok(html.includes('La consulta no permite afirmar que no existan coincidencias.'));
+  assert.ok(html.includes('La fuente devolvió una respuesta parcial sin fichas utilizables.'));
+});
 test('el servidor devuelve el error de origen y permite reintentar sólo lo transitorio', () => {
   assert.match(rutas, /const estadoOrigen = Number\(e\?\.extra\?\.estadoOrigen\)/);
   assert.match(rutas, /\[401, 403, 404, 410, 429\]\.includes\(estadoOrigen\)/);
