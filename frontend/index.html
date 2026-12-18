@@ -3429,10 +3429,10 @@ var FUENTES_INDICE=[
   nota:"Sumarios de la Corte Suprema de la Provincia de Santa Fe desde 1983, con su texto, las voces del tesauro y la sentencia completa para el Lector."},
  {slug:"catamarca",cod:"CAT",clase:"prov",boton:"la Justicia de Catamarca",
   nombre:"Poder Judicial de Catamarca",
-  nota:"Sentencias y sumarios oficiales de la Corte de Justicia de Catamarca, con enlace al texto íntegro."},
+  nota:"Sentencias y sumarios oficiales de la Corte de Justicia de Catamarca, con enlace al texto íntegro. La consulta utiliza la copia jurisprudencial indexada, incorporada por tandas periódicas, y no una API de búsqueda en vivo."},
  {slug:"jujuy",cod:"JUJ",clase:"prov",boton:"el Poder Judicial de Jujuy",
   nombre:"Poder Judicial de Jujuy",
-  nota:"Sumarios oficiales con las voces del tesauro y sentencias a texto completo de los organismos jurisdiccionales de Jujuy. No incluye los tribunales de Familia, Menores ni Penales, y el texto es informativo: solo los protocolos agregados al expediente son documentos auténticos."},
+  nota:"Sumarios oficiales con las voces del tesauro y sentencias a texto completo de los organismos jurisdiccionales de Jujuy, consultados en vivo en su Sistema de Jurisprudencia. No incluye los tribunales de Familia, Menores ni Penales, y el texto es informativo: solo los protocolos agregados al expediente son documentos auténticos."},
  {slug:"cordoba",cod:"CÓR",clase:"prov",boton:"la jurisprudencia de Córdoba",
   nombre:"Jurisprudencia de Córdoba (SAIJ)",
   nota:"Sentencias y sumarios de tribunales de Córdoba recuperados mediante la faceta provincial del Sistema Argentino de Información Jurídica (SAIJ). Es una vista territorial de SAIJ, no una conexión directa al buscador del Poder Judicial provincial."},
@@ -3610,16 +3610,10 @@ function nuevoEstado(){
           indices:nuevoIndices()};
 }
 
-/* ---- Servidor de extracción (opcional) ----
-   Si está levantado, el Lector suma la opción de pegar un enlace y traer
-   el fallo solo. Si no está, todo lo demás sigue funcionando igual: el
-   archivo es autónomo y esa es la garantía que no se toca.
-
-   Prueba los candidatos en orden: mismo origen (sirve cuando el backend
-   sirve este archivo), localhost (desarrollo), y por último el backend
-   ya desplegado (para cuando este HTML se publica solo, p. ej. en
-   GitHub Pages, sin backend propio en el mismo origen). Reemplazá el
-   placeholder de abajo por la URL real una vez que despliegues backend/. */
+/* ---- Servidor de extracción: mismo origen exclusivamente ----
+   La preview sirve el frontend y la API desde la misma aplicación.
+   No se prueban localhost ni endpoints de otras aplicaciones.
+*/
 function detectarServidor(){
   var candidatos=["/api"];
   var i=0;
@@ -5267,6 +5261,8 @@ function pintarRail(){
       if(im.cargando){
         clase=" consultando"; consultadas++;
       }else if(im.busco&&im.error){
+        clase=" con-error";
+        der='<span class="rf-n" aria-label="Fuente sin respuesta" title="Fuente sin respuesta">—</span>';
         consultadas++;
       }else if(im.busco){
         consultadas++; respondieron++;
@@ -5689,7 +5685,10 @@ function franjaBuscar(){
 function estadoBase(f){
   var im=estado.indices[f.slug]||{};
   if(im.cargando) return {c:" consultando",t:""};
-  if(im.busco&&im.error) return {c:"",t:""};
+  if(im.busco&&im.error){
+    var etiqueta=/demasiadas|límite/i.test(String(im.error))?"límite de consultas":"sin respuesta";
+    return {c:" con-error",t:'<span class="rf-n" aria-label="'+etiqueta+'" title="'+etiqueta+'">—</span>'};
+  }
   if(im.busco){
     var cantidad=cuantosDe(f,im),sufijo=im.totalPendiente?"+":"";
     return {c:"",t:'<span class="rf-n">'+cantidad.toLocaleString("es-AR")+sufijo+'</span>'};
@@ -5827,9 +5826,19 @@ function listaTodas(vis){
   }
   return a;
 }
-function estadoLista(vis){ return ''; }
+function estadoLista(vis){
+  var buscando=vis.filter(function(f){ return (estado.indices[f.slug]||{}).cargando; });
+  var pendientesVivo=vis.filter(function(f){return (estado.indices[f.slug]||{}).estadoVivo==="consultando";});
+  var sinVivo=vis.filter(function(f){return (estado.indices[f.slug]||{}).estadoVivo==="error";});
+  var fallaron=vis.filter(function(f){ var im=estado.indices[f.slug]||{}; return im.busco&&im.error; });
+  var h="";
+  if(pendientesVivo.length&&!buscando.length) h+='<p class="rz-aviso">Actualizando fuentes oficiales: '+pendientesVivo.map(function(f){return esc(f.cod);}).join(", ")+'</p>';
+  if(sinVivo.length) h+='<p class="rz-aviso" role="status">Consulta en vivo no disponible en '+sinVivo.map(function(f){return esc(f.cod);}).join(", ")+'. Los resultados del acervo permanecen disponibles.</p>';
+  if(fallaron.length) h+='<p class="rz-aviso" role="status">No se pudo consultar '+fallaron.map(function(f){var im=estado.indices[f.slug]||{};return '<b>'+esc(f.cod)+'</b>'+(im.error?' ('+esc(String(im.error).slice(0,150))+')':'');}).join(', ')+'. Un error de acceso o de red no significa que no existan fallos.</p>';
+  return h;
+}
 function bloqueResultados(vis){
-  if(!estado.api) return '';
+  if(!estado.api) return '<p class="fsb-nota" style="margin:18px 0">El buscador en vivo no está disponible ahora.</p>';
   if(!vis.length) return '<div class="vacio">Ninguna base coincide con estos filtros. <button class="mini" data-act="limpiar-filtros">Limpiar filtros</button></div>';
   var base=estado.verBase?vis.filter(function(f){return f.slug===estado.verBase;})[0]:null;
   if(base){
@@ -5849,13 +5858,15 @@ function bloqueResultados(vis){
       });
     });
     if(candidatos.length){
-      return h+candidatos.map(function(x){return filaIndice(x.f,x.r,x.k);}).join('');
+      return h+'<div class="rz-aviso" role="status">Las fuentes devolvieron '+candidatos.length+
+        ' registros, pero no se pudo verificar el texto de sus pasajes. No se informa un cero: se muestran como fichas pendientes de comprobación.</div>'+
+        candidatos.map(function(x){return filaIndice(x.f,x.r,x.k);}).join('');
     }
-    if(buscadas){
-      var falloOrigen=vis.some(function(f){var im=estado.indices[f.slug]||{};return im.busco&&im.error;});
-      return falloOrigen?h:h+'<div class="vacio vacio--inicio">No se encontraron coincidencias.</div>';
-    }
-    return h+'<div class="vacio vacio--inicio">Escriba su consulta y seleccione <b>Buscar</b>:<br>la consulta se envía en simultáneo a las bases seleccionadas y los resultados se muestran en esta sección.</div>';
+    return h+(buscadas
+      ?'<div class="vacio vacio--inicio">'+(respondieron
+        ?'No se encontraron coincidencias en las fuentes que respondieron. Las fuentes que fallaron se identifican por separado y no cuentan como resultado cero.'
+        :'Ninguna de las fuentes seleccionadas pudo completar la consulta. No hay base para afirmar que no existan fallos.')+' Revise las fuentes con error o pruebe una consulta distinta.</div>'
+      :'<div class="vacio vacio--inicio">Escriba su consulta y seleccione <b>Buscar</b>:<br>la consulta se envía en simultáneo a las bases seleccionadas y los resultados se muestran en esta sección.</div>');
   }
   h+='<div class="rz-cab"><b>Todas las bases</b>'+
     '<span class="rz-ord">'+[["inter","Intercalados"],["fecha","Más recientes"],["base","Por base"],["linea","Por línea jurídica"]].map(function(o){
@@ -5890,7 +5901,7 @@ function pastillaSug(inner){
 function totalPendienteDeFuentes(vis){
   return vis.some(function(f){var im=estado.indices[f.slug]||{};return !!(im.totalPendiente||im.cargando);});
 }
-
+var FALLA_SIN_COPIA="La copia local no tiene coincidencias y el sitio oficial no respondió: la búsqueda no se completó y no puede afirmarse que no haya resultados. Pruebe de nuevo en unos minutos.";
 /* Bases que no respondieron en la búsqueda actual (sin resultados que mostrar). */
 function basesSinRespuesta(vis){
   return vis.filter(function(f){ var im=estado.indices[f.slug]||{}; return im.busco&&im.error; }).length;
@@ -6035,7 +6046,7 @@ function buscarEnTodas(){
   }
   if(!estado.api){
     var g=document.querySelector('[data-act="barrido"]');
-    
+    flash("El buscador en vivo no está disponible ahora: se abre la búsqueda con Google");
     if(g) g.click();
     return;
   }
@@ -6974,23 +6985,41 @@ function precargarPaginasIndice(slug,imBusco,busquedaId,cuerpoBase){
    Azure suele disponer de un hilo lector: enviar 15 consultas locales juntas
    hacía que vencieran sus 12 s de espera mientras seguían en cola. Los pedidos
    oficiales no pasan por esta cola y siguen ejecutándose en paralelo. */
-var colaAcervoPantalla=[],acervoPantallaActivos=0;
+var colaAcervoPantalla=[],acervoRapidasActivas=0,acervoPesadasActivas=0;
 function despacharAcervoPantalla(){
-  // Dos consultas en paralelo: una búsqueda con un conteo FTS difícil no
-  // puede retener toda la cola de primeras páginas de las demás fuentes.
-  while(acervoPantallaActivos<2&&colaAcervoPantalla.length){
-    var t=colaAcervoPantalla.shift();
-    if(!t.vigente()){t.resolver(null);continue;}
-    acervoPantallaActivos++;
+  // Dos carriles. Las primeras páginas (rapida) tienen el suyo: hasta cuatro a
+  // la vez. Los conteos exactos y las páginas profundas, otro: uno solo. Antes
+  // compartían dos ranuras y dos conteos lentos (hasta 24 s en el servidor
+  // publicado) frenaban las primeras páginas de todas las demás fuentes, que
+  // vencían: aparecía el número y el listado quedaba vacío.
+  for(var i=0;i<colaAcervoPantalla.length;){
+    var t=colaAcervoPantalla[i];
+    if(!t.vigente()){colaAcervoPantalla.splice(i,1);t.resolver(null);continue;}
+    if(t.rapida?acervoRapidasActivas>=4:acervoPesadasActivas>=1){i++;continue;}
+    colaAcervoPantalla.splice(i,1);
+    if(t.rapida)acervoRapidasActivas++;else acervoPesadasActivas++;
     (function(t){
       var controlador=new AbortController();
-      var reloj=setTimeout(function(){controlador.abort();},t.rapida?8500:(t.soloConteo?55000:32000));
+      var reloj=setTimeout(function(){controlador.abort();},t.rapida?13000:(t.soloConteo?55000:32000));
       fetch(estado.api+"/indice/"+t.slug+"/local",{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:t.cuerpo,signal:controlador.signal
-      }).then(function(r){return r.json();}).then(t.resolver,t.rechazar)
+      }).then(function(r){return r.json();})
+        .then(function(d){
+          // una primera página que el servidor no alcanzó a leer se pide una vez más:
+          // la segunda suele salir de la memoria de la primera
+          if(t.rapida&&!t.reintentada&&d&&d.ok===false&&d.codigo==="SIN_COPIA_LOCAL"&&t.vigente()){
+            return fetch(estado.api+"/indice/"+t.slug+"/local",{
+              method:"POST",headers:{"Content-Type":"application/json"},
+              body:t.cuerpo,signal:controlador.signal
+            }).then(function(r){return r.json();});
+          }
+          return d;
+        })
+        .then(t.resolver,t.rechazar)
         .finally(function(){
-          clearTimeout(reloj);acervoPantallaActivos--;
+          clearTimeout(reloj);
+          if(t.rapida)acervoRapidasActivas--;else acervoPesadasActivas--;
           despacharAcervoPantalla();
         });
     })(t);
@@ -7270,7 +7299,7 @@ function buscarEnFuente(slug,pagina){
   var qi=estado.q.trim();
   if(!fCfg) return;
   if(!qi){ flash("Escriba algo en «¿Qué desea consultar?» primero"); return; }
-  if(!estado.api) return;
+  if(!estado.api){ flash("El servidor de extracción no está disponible ahora"); return; }
   recordar(qi);
   var imBusco=estado.indices[slug];
   var esNueva=!(pagina>=1);
@@ -7474,9 +7503,6 @@ function buscarEnFuente(slug,pagina){
           tribunalesSinRespuesta:Array.isArray(d.tribunalesSinRespuesta)?d.tribunalesSinRespuesta:[],
           idsConfirmados:Array.isArray(d.idsNuevosAcervo)
         }:null;
-        // Un cero parcial no acredita ausencia de jurisprudencia. Conservar
-        // la marca incluso si la copia local llegó antes que el portal oficial.
-        imBusco.parcial=imBusco.parcial||!!d.totalParcial;
       }
       // La consulta oficial complementa los resultados de la copia, no los sustituye.
       if(imBusco.porCopia&&esNueva){
@@ -7485,7 +7511,7 @@ function buscarEnFuente(slug,pagina){
         // Copia local sin coincidencias y sitio oficial sin respuesta: no es
         // «sin coincidencias» (falso cero), es una búsqueda que no se completó.
         if(imBusco.estadoVivo==="error"&&!imBusco.resultados.length){
-          imBusco.error=null;
+          imBusco.error=FALLA_SIN_COPIA;
         }
         render(); return;
       }
@@ -7517,10 +7543,14 @@ function buscarEnFuente(slug,pagina){
       if(imBusco.pedido!==pedido) return;
       if(!cuerpo.local) imBusco.estadoVivo="error";
       if(imBusco.porCopia&&imBusco.resultados.length){ imBusco.cargando=false; render(); return; }
-      if(imBusco.porCopia&&!imBusco.resultados.length){ imBusco.cargando=false; imBusco.busco=true; imBusco.error=null; render(); return; }
+      if(imBusco.porCopia&&!imBusco.resultados.length){ imBusco.cargando=false; imBusco.busco=true; imBusco.error=FALLA_SIN_COPIA; render(); return; }
       imBusco.cargando=false; imBusco.busco=true;
       if(imBusco.inicio) imBusco.ms=Date.now()-imBusco.inicio;
-      imBusco.error=null;
+      imBusco.error=(err&&err.tope)
+        ?"La consulta oficial superó su plazo de 135 segundos. No es un resultado vacío: puede reintentarse."
+        :(slug==="saij"||slug==="csjn")
+          ?"No fue posible consultar SAIJ, ni desde el servidor ni desde el navegador. Intente nuevamente en unos minutos."
+          :"No se pudo completar la consulta con el servidor ("+String((err&&err.message)||"error de red").slice(0,80)+"). No es un resultado vacío: pruebe «Reintentar las bases sin respuesta».";
       render();
     });
 }
@@ -7594,17 +7624,24 @@ function panelIndice(f){
     }).join("")+'</div>';
   }
 
+  if(im.estadoVivo==="ok"&&im.vistaOficial&&im.local&&im.vistaOficial.origenEnVivo!=="saij"&&
+     im.vistaOficial.origenEnVivo!=="mixto"&&im.vistaOficial.total===0&&im.total>0)
+    out+='<div class="aviso" role="status">La fuente oficial no devolvió coincidencias; los resultados visibles provienen del acervo guardado.</div>';
   if(im.estadoVivo==="ok"&&im.vistaOficial&&im.local&&hayMasResultadosOficiales(im))
     out+='<p style="margin:0 0 12px"><button type="button" class="mini" data-act="indice-mas-oficial" data-fuente="'+f.slug+'"'+
       (im.buscandoMasOficial?' disabled':'')+'>'+
       (im.buscandoMasOficial?'Trayendo más resultados…':'Traer más resultados')+'</button></p>';
-
+  if(im.errorMasOficial)out+='<p class="rz-aviso" role="status">'+esc(im.errorMasOficial)+'</p>';
   // Una respuesta local ya visible debe permanecer en pantalla mientras la
   // consulta oficial termina. El indicador de carga sólo reemplaza el panel
   // cuando todavía no hay ningún resultado que conservar.
   if(im.cargando&&!im.busco&&!im.resultados.length)
     return out+'<p class="rz-aviso" role="status">Consultando la fuente…</p></div>';
-  if(im.error) return out+'</div>';
+  if(im.error){
+    out+='<div class="aviso" role="alert">No se pudo consultar '+esc(f.nombre)+'. '+esc(String(im.error))+
+      ' Este error no equivale a una búsqueda válida con cero resultados. Revise el portal oficial o vuelva a consultar más tarde.</div></div>';
+    return out;
+  }
   if(!im.busco) return out+'</div>';
   // Los resultados en pantalla se trajeron con el rango de años que había en
   // ese momento; si desde entonces se tocó, hay que decirlo en vez de dejar
@@ -7614,9 +7651,18 @@ function panelIndice(f){
       '<button class="mini" data-act="buscar-indice" data-fuente="'+esc(f.slug)+'" style="margin-left:6px">Rehacer la búsqueda</button></div>'
     : '';
   var avisoLocal=avisoRango;
-  // Una consulta parcial sin resultados no es un cero confirmado.
-  if(!im.resultados.length&&(im.estadoVivo==="error"||im.parcial)) return out+'</div>';
-  if(!im.resultados.length&&(Number(im.totalFuente)>0||Number(im.total)>0)) return out+'</div>';
+  if(!im.resultados.length&&im.estadoVivo==="error"){
+    out+=avisoLocal+'<p style="font-size:13px;color:var(--humo);margin:0">'+esc(FALLA_SIN_COPIA)+'</p></div>';
+    return out;
+  }
+  if(!im.resultados.length&&(Number(im.totalFuente)>0||Number(im.total)>0)){
+    // SAIJ y algunas fuentes informan candidatos antes de que el servidor
+    // pueda convertirlos en fichas utilizables. Un total preliminar positivo
+    // con una página vacía NO es un cero de resultados.
+    out+=avisoLocal+'<div class="rz-aviso" role="status">La fuente informó documentos para esta consulta, pero no devolvió fichas utilizables en esta página. No se puede afirmar que no haya resultados. '+
+      '<button type="button" class="mini" data-act="buscar-indice" data-fuente="'+esc(f.slug)+'">Reintentar la consulta</button></div></div>';
+    return out;
+  }
   if(!im.resultados.length){
     out+=avisoLocal+'<p style="font-size:13px;color:var(--humo);margin:0">Sin coincidencias en '+esc(f.nombre)+
       (nombreTrib?' ('+esc(nombreTrib)+')':'')+' para esta búsqueda. Pruebe con menos palabras.</p></div>';
@@ -7628,7 +7674,9 @@ function panelIndice(f){
     if(im.resultados.length){
       // La fuente sí devolvió fichas. Si no se pudo recuperar/verificar el
       // pasaje, no se debe convertir esa situación en un falso cero.
-      out+=avisoLocal+im.resultados.map(function(r,i){return filaIndice(f,r,f.slug+':candidato:'+i);}).join('')+
+      out+=avisoLocal+'<p class="rz-aviso" role="status">La fuente devolvió '+im.resultados.length+
+        ' registros en esta página, pero no se pudo verificar el pasaje coincidente. Se conservan las fichas para inspeccionar sus datos y abrir la fuente oficial.</p>'+
+        im.resultados.map(function(r,i){return filaIndice(f,r,f.slug+':candidato:'+i);}).join('')+
         paginadorIndice(f,im)+'</div>';
       return out;
     }
@@ -7930,7 +7978,7 @@ var GRUPOS_COMPARAR=[
 function compararFuentes(){
   var qi=estado.q.trim();
   if(!qi){ flash("Escriba algo en «¿Qué desea consultar?» primero"); return; }
-  if(!estado.api) return;
+  if(!estado.api){ flash("El comparador necesita el servidor de extracción"); return; }
   recordar(qi);
   estado.comparar={corriendo:true,hecho:false,q:qi,porFuente:{}};
   render();
@@ -7979,7 +8027,7 @@ function tarjetaComparar(f){
   var borde='';
 
   if(!r) return '<div class="comp-card"'+borde+'>'+cab+'<p class="comp-vacio">Consultando…</p></div>';
-  if(!r.ok) return '<div class="comp-card"'+borde+'>'+cab+'</div>';
+  if(!r.ok) return '<div class="comp-card"'+borde+'>'+cab+'<p class="comp-vacio">No se pudo consultar esta fuente. El error no equivale a cero jurisprudencia.</p></div>';
   if(!r.resultados.length) return '<div class="comp-card"'+borde+'>'+cab+'<p class="comp-vacio">Sin coincidencias.</p></div>';
 
   // NO se muestra el contador crudo del sitio, aunque lo tengamos.
@@ -8124,17 +8172,41 @@ function vistaFuentes(){
  */
 function avisoErrorLector(){
   if(!estado.errorLink&&!estado.cargandoOcr) return '';
-  if(estado.cargandoOcr) return '<div class="aviso" style="margin:0 0 14px"><strong>Aplicando OCR…</strong></div>';
+  if(estado.cargandoOcr){
+    return '<div class="aviso" style="margin:0 0 14px">'+
+      '<strong>Aplicando OCR…</strong> puede tardar varios minutos —no son milisegundos como el resto de esta app—, '+
+      'sobre todo si el servidor anda con poca CPU en este momento. No hace falta recargar ni volver a tocar el botón: '+
+      'déjelo trabajando.'+
+      (estado.texto?'<br><span style="color:var(--humo);font-size:12.5px">Mientras tanto se sigue viendo el fallo anterior.</span>':'')+
+      '</div>';
+  }
   var esEscaneo=estado.errorLink.codigo==="PDF_ESCANEADO";
+  // El escaneo puede venir de un enlace (queda la URL para pedirle el OCR
+  // al servidor) o de un archivo subido a mano (no hay URL, pero el propio
+  // archivo quedó guardado en memoria — ver el listener de "change" más
+  // abajo — así que el OCR se le puede pedir igual sin volver a elegirlo).
   var puedeOcr=esEscaneo&&(estado.errorLink.url||estado.errorLink.archivo);
-  if(!esEscaneo) return '';
-  return '<div class="aviso" style="margin:0 0 14px"><strong>El documento es un escaneo.</strong>'+
-    (puedeOcr?'<div class="f-acc" style="margin-top:10px">'+
-      '<button class="mini" data-act="aplicar-ocr"'+(estado.errorLink.url?' data-url="'+esc(estado.errorLink.url)+'"':'')+'>Aplicar OCR</button>'+
-      (estado.errorLink.url?'<a class="mini" href="'+escU(estado.errorLink.url)+'" target="_blank" rel="noopener noreferrer">Abrir el original</a>':'')+
-      (!estado.errorLink.url?'<button class="mini" data-act="elegir-archivo">Subir el documento</button>':'')+
-    '</div>':'')+'</div>';
+  return '<div class="aviso" style="margin:0 0 14px"><strong>No se pudo traer este documento.</strong> '+
+    esc(estado.errorLink.mensaje)+
+    (estado.errorLink.ayuda?'<br><span style="color:var(--humo);font-size:12.5px">'+esc(estado.errorLink.ayuda)+'</span>':'')+
+    (estado.texto?'<br><span style="color:var(--humo);font-size:12.5px">Se sigue mostrando el fallo que ya estaba abierto, no el que acaba de pedirse.</span>':'')+
+    ((estado.errorLink.url||puedeOcr)
+      ?'<div class="f-acc" style="margin-top:10px">'+
+         // El escaneo no tiene "el original y guardarlo" como primer paso:
+         // ahí el enlace es al PDF sin texto, y lo que sirve es pedirle al
+         // servidor que le aplique OCR, no abrirlo a mano.
+         (puedeOcr
+           ?'<button class="mini" data-act="aplicar-ocr"'+(estado.errorLink.url?' data-url="'+esc(estado.errorLink.url)+'"':'')+'>Aplicar OCR (tarda varios minutos)</button>'
+           :'')+
+         (estado.errorLink.url
+           ?'<a class="mini" href="'+escU(estado.errorLink.url)+'" target="_blank" rel="noopener noreferrer">'+(esEscaneo?"Abrir el original":"1 · Abrir el original y guardarlo")+'</a>'
+           :'')+
+         (esEscaneo||!estado.errorLink.url?'':'<button class="mini" data-act="elegir-archivo">2 · Subirlo aquí</button>')+
+       '</div>'
+      :'')+
+    '</div>';
 }
+
 function vistaLector(){
   if(!estado.texto){
     var porLink="";
@@ -8604,7 +8676,7 @@ function verificarCitaPegada(){
   var txt=(ta?ta.value:estado.cita.texto||"").trim();
   estado.cita.texto=txt;
   if(!txt){ flash("Pegue la cita que desea verificar"); return; }
-  if(!estado.api) return;
+  if(!estado.api){ flash("Esta función necesita el servidor, y ahora no responde"); return; }
   if(estado.cita.cargando) return; // ya hay uno en camino, no duplicar el pedido
 
   estado.cita.cargando=true; estado.cita.error=null; estado.cita.salida=null; render();
@@ -8721,8 +8793,9 @@ function resultadoCita(){
   var v=VEREDICTOS[d.veredicto]||VEREDICTOS.no_verificable;
   // Las fuentes que fallaron se muestran: un «no la encontramos» sin decir
   // qué base estaba caída induce a error.
-  var fuentes=(d.fuentesConsultadas||[]).filter(function(f){return f.ok;}).map(function(f){
-    return esc(f.nombre)+" · "+f.resultados+" resultado(s) revisados";
+  var fuentes=(d.fuentesConsultadas||[]).map(function(f){
+    return f.ok?esc(f.nombre)+" · "+f.resultados+" resultado(s) revisados"
+               :'<span style="color:var(--rojo)">'+esc(f.nombre)+" · no respondió"+(f.error?" ("+esc(f.error)+")":"")+'</span>';
   }).join("<br>");
 
   return '<div class="panel vivo">'+
@@ -8747,17 +8820,19 @@ function resultadoCita(){
 function panelVerificadorCita(){
   var sinServidor=(estado.api===false);
   return '<div class="panel">'+
-    '<div class="rotulo" style="margin-top:0">Verificador de citas'+(sinServidor?'':' <span class="en-vivo">En vivo</span>')+'</div>'+
+    '<div class="rotulo" style="margin-top:0">Verificador de citas'+(sinServidor?' · necesita el servidor':' <span class="en-vivo">En vivo</span>')+'</div>'+
     '<label class="campo"><span>Pegue la cita tal como la tiene</span>'+
       '<textarea id="cita-in" style="min-height:92px" placeholder="CSJN, «Halabi, Ernesto c/ P.E.N. s/ amparo», Fallos: 332:111, 24/02/2009">'+
       esc(estado.cita.texto)+'</textarea></label>'+
-    ''+
+    (sinServidor
+      ?'<p style="font-size:13px;color:var(--humo);margin:0">Esta función consulta los buscadores oficiales a través del servidor de extracción, y ahora mismo no responde. El resto de la página funciona igual: puede seguir el protocolo de aquí abajo a mano.</p>'
+      :'')+
     '<div class="acciones" style="margin-top:4px">'+
       '<button class="btn" data-act="verificar-cita"'+((estado.cita.cargando||sinServidor)?" disabled":"")+'>'+
         (estado.cita.cargando?"Buscando en las fuentes…":"Verificar la cita")+'</button>'+
       '<button class="btn sec" data-act="limpiar-cita">Empezar de nuevo</button>'+
     '</div>'+
-    ''+
+    (estado.cita.error?'<p style="font-size:13.5px;color:#e0a3a3;margin:12px 0 0">'+esc(estado.cita.error)+'</p>':'')+
     '</div>';
 }
 
@@ -9108,14 +9183,15 @@ function montarAsistente(){
       if(!el.classList.contains("is-on")&&!log.children.length) return;
       var ok=vis.filter(function(f){ var im=estado.indices[f.slug]||{}; return im.busco&&!im.error; });
       var tot=ok.reduce(function(a,f){ var im=estado.indices[f.slug]; return a+cuantosDe(f,im); },0);
-            if(!ok.length)return;
+      var mal=vis.filter(function(f){ var im=estado.indices[f.slug]||{}; return im.busco&&im.error; });
+      if(!ok.length){ dice(pick("sinresp",["Ninguna base respondió todavía. Los sistemas oficiales a veces se cuelgan; ¿reintento?","No hubo respuesta de las bases. Suele pasar en horario de tribunales; ¿lo intento de nuevo?"]),[{t:"Reintentar",f:buscarEnTodas}]); return; }
       if(tot===0){ dice(pick("cero",["Respondieron "+ok.length+" bases pero sin coincidencias. Probemos aflojar la búsqueda.","Nada con esas palabras. Puedo probar con «alguna palabra» o quitar filtros."]),
         [{t:"Probar con alguna palabra",f:function(){ estado.modo="alguna"; buscarEnTodas(); render(); }},{t:"Quitar filtros",f:function(){ aplicar({limpiar:true,ambs:[]}); render(); buscarEnTodas(); }}]); return; }
       var txt=pick("fin",[
-         "Ya están: "+tot.toLocaleString("es-AR")+" resultados en "+ok.length+" bases.",
-         "Listo, "+tot.toLocaleString("es-AR")+" resultados.",
-         tot.toLocaleString("es-AR")+" resultados encontrados."]);
-       dice(tot>300?[txt,pick("muchos",["Son bastantes. ¿Acoto por año o por provincia?","Es mucho material. Le puedo acotar por fecha o jurisdicción."])]:txt,
+        "Respondieron "+ok.length+" de "+vis.length+" bases, con "+tot.toLocaleString("es-AR")+" resultados.",
+        "Ya están: "+tot.toLocaleString("es-AR")+" resultados en "+ok.length+" bases.",
+        "Listo, "+ok.length+" bases respondieron y sumaron "+tot.toLocaleString("es-AR")+" resultados."])+(mal.length?" "+mal.map(function(f){return f.cod;}).join(", ")+" no contestó.":"");
+      dice(tot>300?[txt,pick("muchos",["Son bastantes. ¿Acoto por año o por provincia?","Es mucho material. Le puedo acotar por fecha o jurisdicción."])]:txt,
         tot>300?[{t:"Desde 2020",f:function(){ estado.desde="2020"; buscarEnTodas(); render(); dice("Hecho, sólo desde 2020."); }},{t:"Frase exacta",f:function(){ estado.modo="exacta"; buscarEnTodas(); render(); dice("Listo, ahora con la frase exacta."); }},{t:"Más recientes primero",f:function(){ estado.orden="fecha"; estado.verBase=""; render(); dice("Listo, los más recientes primero."); }},{t:"Resumen por base",suave:true,f:function(){ entender("resumen"); }}]:[{t:"Resumen por base",suave:true,f:function(){ entender("resumen"); }},{t:"Más recientes primero",suave:true,f:function(){ estado.orden="fecha"; estado.verBase=""; render(); dice("Listo, los más recientes primero."); }}]);
     })();
   }
@@ -9265,9 +9341,8 @@ function montarAsistente(){
       var filas=vis1.map(function(f){ var im=estado.indices[f.slug]||{}; return {f:f,im:im,n:(im.busco&&!im.error)?cuantosDe(f,im):-1}; });
       var cargando=filas.filter(function(x){return x.im.cargando;}).length, ok=filas.filter(function(x){return x.n>=0;}).sort(function(a,b){return b.n-a.n;});
       var rap=ok.filter(function(x){return x.im.ms;}).sort(function(a,b){return a.im.ms-b.im.ms;})[0], mal=filas.filter(function(x){return x.im.busco&&x.im.error;});
-      var l1=ok.length?"La que más trajo fue "+ok[0].f.cod+" ("+ok[0].n.toLocaleString("es-AR")+")"+(ok[1]?", después "+ok[1].f.cod+" ("+ok[1].n.toLocaleString("es-AR")+")":"")+".":"";
-      if(!ok.length&&!cargando)return '';
-      var partes=l1?[l1]:[];
+      var l1=ok.length?"La que más trajo fue "+ok[0].f.cod+" ("+ok[0].n.toLocaleString("es-AR")+")"+(ok[1]?", después "+ok[1].f.cod+" ("+ok[1].n.toLocaleString("es-AR")+")":"")+".":"Todavía no respondió ninguna base.";
+      var partes=[l1];
       if(rap) partes.push("La más rápida fue "+rap.f.cod+" ("+(rap.im.ms/1000).toLocaleString("es-AR",{maximumFractionDigits:1})+" s)."+(cargando?" Siguen buscando "+cargando+".":""));
       else if(cargando) partes.push("Siguen buscando "+cargando+" bases.");
       return dice(partes,[{t:"Ordenar por fecha",f:function(){ estado.orden="fecha"; estado.verBase=""; render(); }},{t:"Ver sólo la que más trajo",suave:true,f:function(){ if(ok[0]){ estado.verBase=ok[0].f.slug; render(); } }}]);
@@ -10451,19 +10526,12 @@ function vistaCalendario(){
     info.avisos.forEach(function(a){ lista.push([d,"Se cuenta como hábil · "+a,"extra"]); });
     celdas+='<span class="cal-dia'+cls+'"'+(mot?' title="'+esc(mot)+'"':'')+'>'+d+'</span>';
   }
-  if(c.mes===0&&IVSCalculos.FERIA_ENERO[c.juris]){
-    var fe=IVSCalculos.FERIA_ENERO[c.juris];
-    lista.push(["1 al "+dm,fe.motivo+" · "+fe.norma,"extra"]);
-  }
+  if(c.mes===0&&IVSCalculos.FERIA_ENERO[c.juris]){ var fe=IVSCalculos.FERIA_ENERO[c.juris]; lista.push(["1 al "+dm,fe.motivo+" · "+fe.norma,"extra"]); }
   /* Agrupa fechas próximas con idéntico fundamento; permite salvar sábados y domingos. */
   var agrupada=[];
-  lista.forEach(function(x){
-    var ant=agrupada[agrupada.length-1];
-    var dia=typeof x[0]==="number"?x[0]:null;
-    var prev=ant&&typeof ant[0]==="number"?ant[0]:null;
-    if(dia!==null&&prev!==null&&x[1]===ant[1]&&x[2]===ant[2]&&dia-prev<=3){
-      ant[0]=prev+" al "+dia;
-    }else agrupada.push(x.slice());
+  lista.forEach(function(x){ var ant=agrupada[agrupada.length-1],dia=typeof x[0]==="number"?x[0]:null,prev=ant&&typeof ant[0]==="number"?ant[0]:null;
+    if(dia!==null&&prev!==null&&x[1]===ant[1]&&x[2]===ant[2]&&dia-prev<=3){ ant[0]=prev+" al "+dia; }
+    else agrupada.push(x.slice());
   });
   lista=agrupada;
   var falta=IVSCalculos.faltantes(primero,new Date(Date.UTC(c.anio,c.mes,dm)),c.juris,CALC.inhabiles);
@@ -10478,7 +10546,7 @@ function vistaCalendario(){
     '<div class="cal-grilla"><span class="cal-sem">lu</span><span class="cal-sem">ma</span><span class="cal-sem">mi</span><span class="cal-sem">ju</span><span class="cal-sem">vi</span><span class="cal-sem">sá</span><span class="cal-sem">do</span>'+celdas+'</div></div>'+
     falta.map(function(x){ return '<p class="calc-aviso">Datos incompletos: '+esc(x)+'</p>'; }).join("")+
     '<div class="cal-lista">'+(lista.length?lista.map(function(x){
-      return '<p'+(typeof x[0]==="number"?'':' class="cal-periodo"')+'><b class="cal-'+x[2]+'">'+(typeof x[0]==="number"?x[0]:"Del "+x[0]+" de "+MESES_N[c.mes])+'</b><span class="cal-lista__texto">'+esc(x[1])+'</span></p>'; }).join(""):'<p class="calc-nota">Sin feriados ni días inhábiles en este mes.</p>')+'</div>'+
+      return '<p'+(typeof x[0]==="number"?'':' class="cal-periodo"')+'><b class="cal-'+x[2]+'">'+(typeof x[0]==="number"?x[0]:"Del "+x[0]+" de "+MESES_N[c.mes]) +'</b><span class="cal-lista__texto">'+esc(x[1])+'</span></p>'; }).join(""):'<p class="calc-nota">Sin feriados ni días inhábiles en este mes.</p>')+'</div>'+
     '<div class="cal-extra"><h3>Asuetos y otros días inhábiles</h3>'+
       '<p class="calc-nota">Los feriados, los no laborables, la feria de enero y la de julio ya cargada (con su norma) se descuentan solos. Agregue acá los asuetos o ferias que disponga el tribunal: se guardan para la jurisdicción elegida ('+esc(nombreJ)+') y solo se descuentan en los plazos de esa jurisdicción.</p>'+
       (CALC.inhabiles.length?'<div class="cal-cargados">'+CALC.inhabiles.map(function(x,i){
@@ -11589,7 +11657,7 @@ document.addEventListener("change",function(ev){
   var arch=ev.target.files&&ev.target.files[0];
   if(!arch) return;
   ev.target.value=""; // permite volver a elegir el mismo archivo
-  if(!estado.api) return;
+  if(!estado.api){ flash("El servidor de extracción no está disponible ahora"); return; }
 
   estado.cargando=true; estado.errorLink=null; render();
   fetch(estado.api+"/extraer-archivo",{
